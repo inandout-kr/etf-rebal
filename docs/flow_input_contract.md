@@ -6,7 +6,7 @@
 
 ## 공식 입력 파일
 
-`data/flow_inputs.json`은 선택 입력이다. 없으면 공식 입력이 필요한 수급을 HOLD한다. 이 파일을 코드가 임의로 만들거나 공식 값을 추론하지 않는다. 사용자가 확인한 공식 자료와 출처를 제공할 때 아래 구조로 읽는다. `status: official`은 데이터 제공자가 검증한 자료라는 선언이며, URL 문자열만으로 출처를 자동 인증하는 기능은 아니다.
+`data/flow_inputs.json`은 선택 입력이다. 공식 FFR·CAP Factor가 **없으면** 수급을 HOLD하지 않고 추정으로 계산한다: FFR은 프록시 ETF 비중/시총 역산 상대계수(`relative_coefficient`)로 대신하되, 상한의 90% 이상이거나 고정비중(TOP-N)인 종목은 역산하지 않고 K200/KQ150 역산값 또는 중앙값을 쓴다. KRX 상한지수의 CAP Factor가 없으면 상한 비율로 재배분한다. 이때 `weight_basis: proxy_inferred_ffr_estimate`(또는 FFR만 있으면 `official_ffr_model`), 미입력 항목은 `estimate_notes`에, 설명은 `note`에 남기며 `official_ffr`/`cap_factor`는 `null`이다. 입력이 **있는데 형식·출처·날짜가 잘못된** 경우는 기존대로 HOLD한다. 이 파일을 코드가 임의로 만들거나 공식 값을 추론하지 않는다. 사용자가 확인한 공식 자료와 출처를 제공할 때 아래 구조로 읽는다. `status: official`은 데이터 제공자가 검증한 자료라는 선언이며, URL 문자열만으로 출처를 자동 인증하는 기능은 아니다.
 
 - 최상위: `schema_version: 1`, `indexes: {index_key: {...}}`, 선택적으로 `tmi: {...}`.
 - `indexes.kospi200_it.membership`: `status`, `source_url`, `as_of(YYYYMMDD)`, `rule_id: P17_appendix1_kospi200_it`, `classifications`.

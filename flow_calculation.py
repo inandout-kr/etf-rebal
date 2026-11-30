@@ -142,10 +142,15 @@ def notional_metadata(aum, multiplier, holding_rows, included_etf_names):
             "notional_basis": "순자산×배수−합산에 포함된 기초ETF 실물보유분(파생 헤지 포함 가정)"}
 
 
-def relative_coefficients(codes, cur_weights, stocks, fallback=None):
-    """Explicit uncapped weight model; this result is not an official FFR."""
+def relative_coefficients(codes, cur_weights, stocks, fallback=None, exclude=()):
+    """Explicit weight model; this result is not an official FFR.
+
+    exclude: proxy weights bent by a cap or a fixed weight. Their weight/mktcap
+    ratio is not a float estimate, so they use the fallback or the median instead.
+    """
+    exclude = set(exclude)
     ratios = {c: value / stocks[c]["mktcap"] for c, value in cur_weights.items()
-              if c in stocks and _positive(stocks[c].get("mktcap"))
+              if c not in exclude and c in stocks and _positive(stocks[c].get("mktcap"))
               and isinstance(value, (int, float)) and math.isfinite(value) and value >= 0}
     values = sorted(ratios.values(), reverse=True)
     ref = values[int(len(values) * .1)] if values else None
@@ -153,9 +158,9 @@ def relative_coefficients(codes, cur_weights, stocks, fallback=None):
     result = {}
     for code in codes:
         if code in ratios and ref:
-            result[code] = (max(.05, min(1.25, ratios[code] / ref)), "비상한 프록시 상대가중 역산")
+            result[code] = (max(.05, min(1.25, ratios[code] / ref)), "프록시 비중 역산")
         elif _positive((fallback or {}).get(code)):
-            result[code] = (fallback[code], "기존 비상한 프록시 상대가중 추정")
+            result[code] = (fallback[code], "K200/KQ150 역산 추정")
         else:
             result[code] = (median, "상대가중 중앙값 가정")
     return result
@@ -253,6 +258,22 @@ def tiered_ceiling(weights, first, others):
     return _capped_weights(weights, {k: first if k == top else others for k in weights})[0]
 
 
+# Absent official inputs fall back to a labelled proxy estimate; malformed ones still hold.
+ABSENT_OFFICIAL_INPUTS = {"official_ffr_missing", "official_cap_factor_missing"}
+
+
+def proxy_bent_codes(cur_weights, stocks, weighting):
+    """Current members whose proxy weight is set by a cap or a fixed weight, not by float."""
+    caps = [v for v in (weighting.get("cap"), weighting.get("first"), weighting.get("others")) if v]
+    # Price drift moves a capped name off the cap between rebalances; 90% of the cap still counts.
+    bent = {c for c, w in cur_weights.items() if caps and w >= min(caps) * 100 * .9}
+    if weighting["type"] == "topn_fixed":
+        pick = ((lambda c: cur_weights.get(c, 0)) if weighting.get("pick") == "weight"
+                else (lambda c: (stocks.get(c) or {}).get("mktcap") or 0))
+        bent |= set(sorted(cur_weights, key=pick, reverse=True)[:weighting["n"]])
+    return bent
+
+
 def calculate_event(cfg, membership, stocks, holdings, etf_master, analysis, adv, prices_at, cycle, inputs=None):
     """One precomputed API for every screen; missing inputs stay null."""
     malformed_input = inputs is not None and not isinstance(inputs, dict)
@@ -269,10 +290,15 @@ def calculate_event(cfg, membership, stocks, holdings, etf_master, analysis, adv
     krx_cap = cfg["key"] in ("kospi100", "kospi200_it", "krx_semi")
     requires_official = bool(wt.get("cap")) or wt["type"] in ("topn_fixed", "score_tiered")
     ffr, factors, relative = {}, {}, {}
+    estimate_notes = []
     if requires_official:
         ffr, factors, errors = official_weight_inputs(inputs, target_codes, analysis["last_daily"],
             cycle["apply"], krx_cap and bool(wt.get("cap")) and len(target_codes) >= 5)
-        reasons.extend(errors)
+        estimate_notes = [e for e in errors if e["code"] in ABSENT_OFFICIAL_INPUTS]
+        reasons.extend(e for e in errors if e["code"] not in ABSENT_OFFICIAL_INPUTS)
+    absent = {e["code"] for e in estimate_notes}
+    use_official_ffr = requires_official and "official_ffr_missing" not in absent
+    use_cap_factors = krx_cap and "official_cap_factor_missing" not in absent
     if target is not None:
         missing = [c for c in target if c not in stocks or not _positive(stocks[c].get("mktcap"))]
         if missing:
@@ -299,10 +325,11 @@ def calculate_event(cfg, membership, stocks, holdings, etf_master, analysis, adv
         reasons.append(reason("tracking_aum_missing", "추종 ETF 순자산 입력이 없습니다."))
     weights, capped, fixed = {}, set(), set()
     if not reasons:
-        if not requires_official:
-            relative = relative_coefficients(all_codes, cur_w, stocks, analysis.get("fif", {}))
-        basis = {c: stocks[c]["mktcap"] * (ffr[c] if requires_official else relative[c][0]) for c in target}
-        if krx_cap:
+        if not use_official_ffr:
+            bent = proxy_bent_codes(cur_w, stocks, wt) if requires_official else ()
+            relative = relative_coefficients(all_codes, cur_w, stocks, analysis.get("fif", {}), bent)
+        basis = {c: stocks[c]["mktcap"] * (ffr[c] if use_official_ffr else relative[c][0]) for c in target}
+        if use_cap_factors:
             adjusted = {c: value * factors[c] for c, value in basis.items()}
             total = sum(adjusted.values())
             weights = {c: value / total for c, value in adjusted.items()}
@@ -345,8 +372,8 @@ def calculate_event(cfg, membership, stocks, holdings, etf_master, analysis, adv
             "flow_by_etf": {c: None if v is None else round(v, 1) for c, v in per_etf.items()},
             "flow_total": None if held else round(flow, 1), "adv20": adv.get(code),
             "adv_mult": abs(flow) * 1e8 / adv[code] if flow is not None and _positive(adv.get(code)) else None,
-            "official_ffr": ffr.get(code) if requires_official else None,
-            "cap_factor": factors.get(code) if requires_official and krx_cap else None,
+            "official_ffr": ffr.get(code) if use_official_ffr else None,
+            "cap_factor": factors.get(code) if requires_official and use_cap_factors else None,
             "relative_coefficient": coefficient[0] if coefficient else None,
             "relative_coefficient_source": coefficient[1] if coefficient else None,
             "fif": None, "fif_src": "공식 FFR과 상대가중계수를 별도 표시",
@@ -357,17 +384,25 @@ def calculate_event(cfg, membership, stocks, holdings, etf_master, analysis, adv
         "fix": cfg.get("fix"), "proxy_etf": h["etf_code"], "pdf_date": h["date"], "window": cycle,
         "date_status": cycle.get("date_status"), "apply_end": cycle.get("apply_end", cycle["apply"]),
         "availability": "hold" if held else "estimated", "hold_reasons": reasons,
+        "estimate_notes": estimate_notes,
         "review_availability": "pending_review" if any(r["code"] == "review_not_started" for r in reasons) else "in_review",
         "membership_status": membership.get("status"), "membership_evidence": membership,
         "official_result": False, "target_src": membership.get("basis", ""), "weighting": wt,
-        "note": cfg.get("note"), "etfs": etfs, "notional_total": sum(e["notional_eok"] for e in etfs),
+        "note": " · ".join(filter(None, [cfg.get("note"), "공식 유동주식비율 미입력 → 프록시 ETF 비중 역산 추정치 사용(CAP·고정비중 종목은 역산 제외)"
+                                       if requires_official and not use_official_ffr and not held else None,
+                                       "공식 CAP Factor 미입력 → 상한 비율로 재배분" if krx_cap and requires_official
+                                       and not use_cap_factors and not held else None])) or None,
+        "etfs": etfs, "notional_total": sum(e["notional_eok"] for e in etfs),
         "aum_total": sum(e["aum_eok"] for e in etfs), "n_current": len(cur), "n_target": None if held else len(target_codes),
         "adds": None if held else [r["name"] for r in rows if r["status"] == "신규편입"],
         "dels": None if held else [r["name"] for r in rows if r["status"] == "편출"],
         "total_buy": None if held else round(sum(r["flow_total"] for r in rows if r["flow_total"] > 0), 1),
         "total_sell": None if held else round(sum(r["flow_total"] for r in rows if r["flow_total"] < 0), 1),
         "rows": rows, "trade_date": cycle.get("trade_date"), "trade_end": cycle.get("trade_end"),
-        "weight_basis": "official_ffr_and_fixed_cap_factors" if krx_cap and not held else "official_ffr_model" if requires_official and not held else "uncapped_relative_coefficient_estimate" if not held else "hold",
+        "weight_basis": ("hold" if held else "official_ffr_and_fixed_cap_factors" if use_official_ffr and use_cap_factors
+                         else "official_ffr_model" if use_official_ffr
+                         else "proxy_inferred_ffr_estimate" if requires_official
+                         else "uncapped_relative_coefficient_estimate"),
         "adv_basis": {"sessions": 20, "as_of": analysis["last_daily"], "unit": "원/완료거래일"},
         "data_basis": analysis["last_daily"], "passed": False}
 

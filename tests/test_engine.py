@@ -244,7 +244,7 @@ class PendingReviewTests(unittest.TestCase):
         self.assertEqual(result["availability"], "hold")
         self.assertEqual(result["review_availability"], "pending_review")
         self.assertIn("review_not_started", [r["code"] for r in result["hold_reasons"]])
-        self.assertIn("official_ffr_missing", [r["code"] for r in result["hold_reasons"]])
+        self.assertIn("official_ffr_missing", [r["code"] for r in result["estimate_notes"]])
         self.assertIn("편출입 예측 없음", result["target_src"])
         self.assertIsNone(result["adds"])
         self.assertIsNone(result["dels"])
