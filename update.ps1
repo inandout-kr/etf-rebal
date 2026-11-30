@@ -50,6 +50,7 @@ Invoke-PythonStep -Arguments @("analyze.py")
 Invoke-PythonStep -Arguments @("rebal_flow.py")
 Invoke-PythonStep -Arguments @("flow_engine.py")
 Invoke-PythonStep -Arguments @("backtest_june.py")
+Invoke-PythonStep -Arguments @("rebal_event_study.py") -AllowFailure
 Invoke-PythonStep -Arguments @("archive.py")
 
 Write-Host "[4/5] build site..."

@@ -37,10 +37,9 @@ class ScenarioPersistenceTests(unittest.TestCase):
             for policy in ("applied", "not_applied")}}
         self.assertEqual(len(krx_variants(base)), 6)
         self.assertEqual(variant_membership(base, "GICS:not_applied")["hold_reasons"], [])
-        held = variant_membership(base, "B:not_applied")
-        self.assertEqual(held["codes"], ["000010"])
-        self.assertEqual(held["status"], "hold")
-        self.assertTrue(held["hold_reasons"])
+        krics = variant_membership(base, "B:not_applied")
+        self.assertEqual(krics["codes"], ["000010"])
+        self.assertEqual((krics["status"], krics["classification"], krics["hold_reasons"]), ("estimated", "KRICS", []))
         base["classification_scenarios"]["status"] = "HOLD"
         self.assertEqual(set(krx_variants(base)), {"GICS:applied", "GICS:not_applied"})
 

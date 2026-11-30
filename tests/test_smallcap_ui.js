@@ -36,7 +36,7 @@ const target=ui.elements.get('tab-kq150');
 for(const policy of ['applied','not_applied'])for(const id of ['GICS','A','B']){
  ui.context.renderKrx('kosdaq150',target,id,policy);
  assert.match(target.innerHTML,/300위 재량 제외/);
- assert.match(target.innerHTML,/A\/B는 신규 선정조건/);
+ assert.match(target.innerHTML,/A: 1차 선정 통과 종목만 신규 편입/);
  assert.match(target.innerHTML,/CHECK 결측은 공식 결격 판정이 아닙니다/);
  assert.match(target.innerHTML,/유디엠텍/);
  assert.match(target.innerHTML,/성우/);
@@ -44,10 +44,10 @@ for(const policy of ['applied','not_applied'])for(const id of ['GICS','A','B']){
  assert(table.includes(id+'_'+policy));
  if(id==='GICS'){
   assert(table.includes('패시브 매수'));
-  const amount=vm.runInContext(`(()=>{const i=krxResult('kosdaq150','${id}','${policy}'),f=flowModel(i,2000);return f.flowAdd(i.adds[0]);})()`,ui.context);
+  const amount=vm.runInContext(`(()=>{const i=krxResult('kosdaq150','${id}','${policy}'),f=flowModel(i,2000,krxFlowEvent('kosdaq150','${id}','${policy}'));return f.flowAdd(i.adds[0]);})()`,ui.context);
   assert.equal(amount,policy==='applied'?20:40);
  }else{
-  assert.match(target.innerHTML,/매매 추정은 HOLD/);
+  assert.match(target.innerHTML,/수급 계산 보류/);
   assert(!table.includes('패시브 매수'));
  }
 }
@@ -58,12 +58,12 @@ select=ui.elements.get('kosdaq150-smallcap');select.value='applied';select.oncha
 assert(ui.elements.get('kosdaq150-tables').innerHTML.includes('B_applied'));
 vm.runInContext(`A.kosdaq150.classification_scenarios.status='HOLD';A.kosdaq150.classification_scenarios.hold_reasons=['분류 기준일 불일치'];`,ui.context);
 ui.context.renderKrx('kosdaq150',target,'GICS','not_applied');
-assert.match(target.innerHTML,/KRICS 비교 HOLD/);
+assert.match(target.innerHTML,/KRICS 계산 보류/);
 assert.match(target.innerHTML,/분류 기준일 불일치/);
 assert(ui.elements.get('kosdaq150-tables').innerHTML.includes('GICS_not_applied'));
 assert(target.innerHTML.includes('<option value="A"'));
 assert(target.innerHTML.includes('<option value="B"'));
 ui.context.renderKrx('kosdaq150',target,'A','not_applied','current');
-assert.match(target.innerHTML,/KRICS-A · 최신 계산 HOLD/);
+assert.match(target.innerHTML,/KRICS-A · 계산 보류/);
 assert.match(target.innerHTML,/분류 기준일 불일치/);
 console.log('PASS: six independent classification/policy choices, selected flow scaling, HOLD, input warnings and future GICS fallback');

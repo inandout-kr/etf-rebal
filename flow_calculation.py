@@ -110,6 +110,13 @@ def sector_membership(key, parent_codes, supplied, as_of):
 
 
 def adjusted_weights(holding, stocks, original_prices):
+    rows = [r for r in holding.get("rows", []) if r.get("code") in stocks and r.get("weight") is not None]
+    # PDF 비중은 소수 둘째 자리 반올림이라 소형주가 0.00~0.01%로 뭉개진다.
+    # 전 종목의 보유 주식수와 현재가가 있으면 주식수×현재가로 계산한다.
+    if rows and all(_positive(r.get("count")) and _positive(stocks[r["code"]].get("close")) for r in rows):
+        weights = {r["code"]: r["count"] * stocks[r["code"]]["close"] for r in rows}
+        total = sum(weights.values())
+        return {c: value / total * 100 for c, value in weights.items()}
     weights = {}
     for row in holding.get("rows", []):
         code, weight = row.get("code"), row.get("weight")

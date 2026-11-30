@@ -1,15 +1,15 @@
 {
  "schema_version": 1,
- "observed_at": "2026-11-02 08:10",
+ "observed_at": "2026-11-30 16:21",
  "sources": {
   "KOSPI": {
    "url": "https://new.real.download.dws.co.kr/common/master/kospi_code.mst.zip",
-   "sha256": "bff8610122c816bccee953723939dffbde464feb1bfb7566b35982787fbae8dd",
+   "sha256": "9b11c7ce9fd1a830342ccee4e0d72d27921f3435aa4bda17363b6736774eed3f",
    "schema_url": "https://github.com/koreainvestment/open-trading-api/blob/main/stocks_info/kis_kospi_code_mst.py"
   },
   "KOSDAQ": {
    "url": "https://new.real.download.dws.co.kr/common/master/kosdaq_code.mst.zip",
-   "sha256": "a570e42953b27b6ca587e711486c28fb1902f3f6ab225907b3db147f81fee82d",
+   "sha256": "19ffadcfdf2b7e253dd3fb0ac605b09f7f12fb7be7a9c270a9cf5fcff767612e",
    "schema_url": "https://github.com/koreainvestment/open-trading-api/blob/main/stocks_info/kis_kosdaq_code_mst.py"
   }
  },
@@ -471,54 +471,6 @@
    "preferred_code": "0"
   },
   {
-   "code": "F77200023",
-   "name": "한국밸류코리아기업가치포커스1호A",
-   "market": "KOSPI",
-   "isin": "KR5772000232",
-   "security_group": "BC",
-   "preferred_code": "0"
-  },
-  {
-   "code": "F77200024",
-   "name": "한국밸류코리아기업가치포커스1호C-F",
-   "market": "KOSPI",
-   "isin": "KR5772000240",
-   "security_group": "BC",
-   "preferred_code": "0"
-  },
-  {
-   "code": "F77200025",
-   "name": "한국밸류코리아기업가치포커스2호A",
-   "market": "KOSPI",
-   "isin": "KR5772000257",
-   "security_group": "BC",
-   "preferred_code": "0"
-  },
-  {
-   "code": "F77200026",
-   "name": "한국밸류코리아기업가치포커스1호A-e",
-   "market": "KOSPI",
-   "isin": "KR5772000265",
-   "security_group": "BC",
-   "preferred_code": "0"
-  },
-  {
-   "code": "F77200027",
-   "name": "한국밸류코리아기업가치포커스2호C-F",
-   "market": "KOSPI",
-   "isin": "KR5772000273",
-   "security_group": "BC",
-   "preferred_code": "0"
-  },
-  {
-   "code": "F77200028",
-   "name": "한국밸류코리아기업가치포커스2호A-e",
-   "market": "KOSPI",
-   "isin": "KR5772000281",
-   "security_group": "BC",
-   "preferred_code": "0"
-  },
-  {
    "code": "F77200029",
    "name": "한국밸류 K-파워2 1호(A)",
    "market": "KOSPI",
@@ -615,6 +567,54 @@
    "preferred_code": "0"
   },
   {
+   "code": "F77300011",
+   "name": "밸류시스템SAFE증권5호(A)",
+   "market": "KOSPI",
+   "isin": "KR5773000116",
+   "security_group": "BC",
+   "preferred_code": "0"
+  },
+  {
+   "code": "F77300012",
+   "name": "밸류시스템SAFE증권5호(Ae)",
+   "market": "KOSPI",
+   "isin": "KR5773000124",
+   "security_group": "BC",
+   "preferred_code": "0"
+  },
+  {
+   "code": "F77300013",
+   "name": "밸류시스템SAFE증권5호(CF)",
+   "market": "KOSPI",
+   "isin": "KR5773000132",
+   "security_group": "BC",
+   "preferred_code": "0"
+  },
+  {
+   "code": "F77300014",
+   "name": "밸류시스템SAFE증권6호(CF)",
+   "market": "KOSPI",
+   "isin": "KR5773000140",
+   "security_group": "BC",
+   "preferred_code": "0"
+  },
+  {
+   "code": "F77300015",
+   "name": "밸류시스템SAFE증권6호(A)",
+   "market": "KOSPI",
+   "isin": "KR5773000157",
+   "security_group": "BC",
+   "preferred_code": "0"
+  },
+  {
+   "code": "F77300016",
+   "name": "밸류시스템SAFE증권6호(Ae)",
+   "market": "KOSPI",
+   "isin": "KR5773000165",
+   "security_group": "BC",
+   "preferred_code": "0"
+  },
+  {
    "code": "000020",
    "name": "동화약품",
    "market": "KOSPI",
@@ -624,7 +624,7 @@
   },
   {
    "code": "000040",
-   "name": "KR모터스",
+   "name": "다이나맥",
    "market": "KOSPI",
    "isin": "KR7000040006",
    "security_group": "ST",
@@ -2055,22 +2055,6 @@
    "preferred_code": "0"
   },
   {
-   "code": "002785",
-   "name": "진흥기업우B",
-   "market": "KOSPI",
-   "isin": "KR7002781003",
-   "security_group": "ST",
-   "preferred_code": "2"
-  },
-  {
-   "code": "002787",
-   "name": "진흥기업2우B",
-   "market": "KOSPI",
-   "isin": "KR7002782001",
-   "security_group": "ST",
-   "preferred_code": "2"
-  },
-  {
    "code": "002790",
    "name": "아모레퍼시픽홀딩스",
    "market": "KOSPI",
@@ -2639,14 +2623,6 @@
    "preferred_code": "0"
   },
   {
-   "code": "0040S0",
-   "name": "HANARO 글로벌피지컬AI액티브",
-   "market": "KOSPI",
-   "isin": "KR70040S0004",
-   "security_group": "EF",
-   "preferred_code": "0"
-  },
-  {
    "code": "0040X0",
    "name": "SOL 팔란티어미국채커버드콜혼합",
    "market": "KOSPI",
@@ -2805,14 +2781,6 @@
    "isin": "KR7004410007",
    "security_group": "ST",
    "preferred_code": "0"
-  },
-  {
-   "code": "004415",
-   "name": "서울식품우",
-   "market": "KOSPI",
-   "isin": "KR7004411005",
-   "security_group": "ST",
-   "preferred_code": "1"
   },
   {
    "code": "004430",
@@ -4933,14 +4901,6 @@
    "isin": "KR7011150000",
    "security_group": "ST",
    "preferred_code": "0"
-  },
-  {
-   "code": "011155",
-   "name": "CJ씨푸드1우",
-   "market": "KOSPI",
-   "isin": "KR7011151008",
-   "security_group": "ST",
-   "preferred_code": "1"
   },
   {
    "code": "011170",
@@ -7575,6 +7535,14 @@
    "preferred_code": "0"
   },
   {
+   "code": "0255G0",
+   "name": "마이티 삼성그룹테크TOP3&하드웨어",
+   "market": "KOSPI",
+   "isin": "KR70255G0008",
+   "security_group": "EF",
+   "preferred_code": "0"
+  },
+  {
    "code": "025620",
    "name": "차AI헬스케어",
    "market": "KOSPI",
@@ -7587,6 +7555,14 @@
    "name": "1Q 엔비디아고정미국AI반도체",
    "market": "KOSPI",
    "isin": "KR70256C0001",
+   "security_group": "EF",
+   "preferred_code": "0"
+  },
+  {
+   "code": "0256E0",
+   "name": "HANARO 삼성전기고정AI핵심기판",
+   "market": "KOSPI",
+   "isin": "KR70256E0009",
    "security_group": "EF",
    "preferred_code": "0"
   },
@@ -7631,6 +7607,54 @@
    "preferred_code": "0"
   },
   {
+   "code": "0258N0",
+   "name": "MIDAS 중기채권(AA-이상)액티브",
+   "market": "KOSPI",
+   "isin": "KR70258N0006",
+   "security_group": "EF",
+   "preferred_code": "0"
+  },
+  {
+   "code": "0259R0",
+   "name": "ACE 글로벌메모리반도체TOP3채권혼합액티브",
+   "market": "KOSPI",
+   "isin": "KR70259R0001",
+   "security_group": "EF",
+   "preferred_code": "0"
+  },
+  {
+   "code": "0260F0",
+   "name": "IBK 현대차로보틱스채권혼합50",
+   "market": "KOSPI",
+   "isin": "KR70260F0002",
+   "security_group": "EF",
+   "preferred_code": "0"
+  },
+  {
+   "code": "0261H0",
+   "name": "KODEX 미국나스닥100미국채혼합50",
+   "market": "KOSPI",
+   "isin": "KR70261H0009",
+   "security_group": "EF",
+   "preferred_code": "0"
+  },
+  {
+   "code": "0262B0",
+   "name": "TIGER 200커버드콜액티브",
+   "market": "KOSPI",
+   "isin": "KR70262B0004",
+   "security_group": "EF",
+   "preferred_code": "0"
+  },
+  {
+   "code": "0262Y0",
+   "name": "SOL 200커버드콜액티브",
+   "market": "KOSPI",
+   "isin": "KR70262Y0007",
+   "security_group": "EF",
+   "preferred_code": "0"
+  },
+  {
    "code": "026890",
    "name": "스틱인베스트먼트",
    "market": "KOSPI",
@@ -7652,6 +7676,38 @@
    "market": "KOSPI",
    "isin": "KR7026960005",
    "security_group": "ST",
+   "preferred_code": "0"
+  },
+  {
+   "code": "0269M0",
+   "name": "RISE 27-11 회사채(AA-이상)액티브",
+   "market": "KOSPI",
+   "isin": "KR70269M0004",
+   "security_group": "EF",
+   "preferred_code": "0"
+  },
+  {
+   "code": "0269N0",
+   "name": "RISE 미국초대형주TOP10",
+   "market": "KOSPI",
+   "isin": "KR70269N0003",
+   "security_group": "EF",
+   "preferred_code": "0"
+  },
+  {
+   "code": "0270V0",
+   "name": "PLUS 글로벌AI병목인프라액티브",
+   "market": "KOSPI",
+   "isin": "KR70270V0000",
+   "security_group": "EF",
+   "preferred_code": "0"
+  },
+  {
+   "code": "0271B0",
+   "name": "TIGER 글로벌LLM액티브",
+   "market": "KOSPI",
+   "isin": "KR70271B0003",
+   "security_group": "EF",
    "preferred_code": "0"
   },
   {
@@ -11135,14 +11191,6 @@
    "preferred_code": "0"
   },
   {
-   "code": "244660",
-   "name": "KODEX 퀄리티Plus",
-   "market": "KOSPI",
-   "isin": "KR7244660007",
-   "security_group": "EF",
-   "preferred_code": "0"
-  },
-  {
    "code": "244670",
    "name": "KODEX 밸류Plus",
    "market": "KOSPI",
@@ -11499,14 +11547,6 @@
    "name": "KODEX 미국달러선물인버스",
    "market": "KOSPI",
    "isin": "KR7261270003",
-   "security_group": "EF",
-   "preferred_code": "0"
-  },
-  {
-   "code": "261920",
-   "name": "ACE MSCI필리핀(합성)",
-   "market": "KOSPI",
-   "isin": "KR7261920003",
    "security_group": "EF",
    "preferred_code": "0"
   },
@@ -11996,14 +12036,6 @@
    "market": "KOSPI",
    "isin": "KR7279570006",
    "security_group": "ST",
-   "preferred_code": "0"
-  },
-  {
-   "code": "280320",
-   "name": "ACE 미국IT인터넷(합성 H)",
-   "market": "KOSPI",
-   "isin": "KR7280320003",
-   "security_group": "EF",
    "preferred_code": "0"
   },
   {
@@ -12747,14 +12779,6 @@
    "name": "TIGER 골드선물(H)",
    "market": "KOSPI",
    "isin": "KR7319640009",
-   "security_group": "EF",
-   "preferred_code": "0"
-  },
-  {
-   "code": "321410",
-   "name": "KODEX 멀티에셋하이인컴(H)",
-   "market": "KOSPI",
-   "isin": "KR7321410003",
    "security_group": "EF",
    "preferred_code": "0"
   },
@@ -14308,14 +14332,6 @@
    "market": "KOSPI",
    "isin": "KR7416090009",
    "security_group": "EF",
-   "preferred_code": "0"
-  },
-  {
-   "code": "417310",
-   "name": "코람코더원리츠",
-   "market": "KOSPI",
-   "isin": "KR7417310000",
-   "security_group": "RT",
    "preferred_code": "0"
   },
   {
@@ -15991,14 +16007,6 @@
    "preferred_code": "0"
   },
   {
-   "code": "465620",
-   "name": "ACE 미국빅테크TOP7 Plus인버스(합성)",
-   "market": "KOSPI",
-   "isin": "KR7465620003",
-   "security_group": "EF",
-   "preferred_code": "0"
-  },
-  {
    "code": "465660",
    "name": "TIGER 일본반도체FACTSET",
    "market": "KOSPI",
@@ -17663,14 +17671,6 @@
    "preferred_code": "0"
   },
   {
-   "code": "J2079401G",
-   "name": "삼성바이오로직스 5R",
-   "market": "KOSPI",
-   "isin": "KRA2079401G1",
-   "security_group": "SR",
-   "preferred_code": "0"
-  },
-  {
    "code": "Q500067",
    "name": "신한 레버리지 10년 국채선물 ETN",
    "market": "KOSPI",
@@ -17843,22 +17843,6 @@
    "name": "신한 인버스 2X S&P500 선물 ETN",
    "market": "KOSPI",
    "isin": "KRG502100511",
-   "security_group": "EN",
-   "preferred_code": "0"
-  },
-  {
-   "code": "Q500023",
-   "name": "신한 콩 선물 ETN(H)",
-   "market": "KOSPI",
-   "isin": "KRG502400234",
-   "security_group": "EN",
-   "preferred_code": "0"
-  },
-  {
-   "code": "Q500024",
-   "name": "신한 인버스 콩 선물 ETN(H)",
-   "market": "KOSPI",
-   "isin": "KRG502400242",
    "security_group": "EN",
    "preferred_code": "0"
   },
@@ -18303,6 +18287,30 @@
    "preferred_code": "0"
   },
   {
+   "code": "Q520110",
+   "name": "미래에셋 옥수수 선물 ETN",
+   "market": "KOSPI",
+   "isin": "KRG520001105",
+   "security_group": "EN",
+   "preferred_code": "0"
+  },
+  {
+   "code": "Q520111",
+   "name": "미래에셋 레버리지 옥수수 선물 ETN B",
+   "market": "KOSPI",
+   "isin": "KRG520001113",
+   "security_group": "EN",
+   "preferred_code": "0"
+  },
+  {
+   "code": "Q520112",
+   "name": "미래에셋 인버스 2X 옥수수 선물 ETN B",
+   "market": "KOSPI",
+   "isin": "KRG520001121",
+   "security_group": "EN",
+   "preferred_code": "0"
+  },
+  {
    "code": "Q530092",
    "name": "삼성 인버스 코스피 200 선물 ETN",
    "market": "KOSPI",
@@ -18315,22 +18323,6 @@
    "name": "삼성 인버스 코스닥 150 선물 ETN",
    "market": "KOSPI",
    "isin": "KRG530000949",
-   "security_group": "EN",
-   "preferred_code": "0"
-  },
-  {
-   "code": "Q530095",
-   "name": "삼성 구리 선물 ETN(H)",
-   "market": "KOSPI",
-   "isin": "KRG530000956",
-   "security_group": "EN",
-   "preferred_code": "0"
-  },
-  {
-   "code": "Q530096",
-   "name": "삼성 인버스 구리 선물 ETN(H)",
-   "market": "KOSPI",
-   "isin": "KRG530000964",
    "security_group": "EN",
    "preferred_code": "0"
   },
@@ -18607,6 +18599,22 @@
    "preferred_code": "0"
   },
   {
+   "code": "Q530146",
+   "name": "삼성 중국 희토류 기업 TOP5 TR ETN(H)",
+   "market": "KOSPI",
+   "isin": "KRG530001467",
+   "security_group": "EN",
+   "preferred_code": "0"
+  },
+  {
+   "code": "Q530147",
+   "name": "삼성 중국 게임 TOP3 TR ETN(H)",
+   "market": "KOSPI",
+   "isin": "KRG530001475",
+   "security_group": "EN",
+   "preferred_code": "0"
+  },
+  {
    "code": "Q530148",
    "name": "삼성 인버스 2X 코스피200 선물 ETN B",
    "market": "KOSPI",
@@ -18627,6 +18635,54 @@
    "name": "삼성 인버스 2X 나스닥 100 TR ETN B",
    "market": "KOSPI",
    "isin": "KRG530001509",
+   "security_group": "EN",
+   "preferred_code": "0"
+  },
+  {
+   "code": "Q530151",
+   "name": "삼성 금 선물 ETN",
+   "market": "KOSPI",
+   "isin": "KRG530001517",
+   "security_group": "EN",
+   "preferred_code": "0"
+  },
+  {
+   "code": "Q530152",
+   "name": "삼성 인버스 금 선물 ETN",
+   "market": "KOSPI",
+   "isin": "KRG530001525",
+   "security_group": "EN",
+   "preferred_code": "0"
+  },
+  {
+   "code": "Q530153",
+   "name": "삼성 은 선물 ETN",
+   "market": "KOSPI",
+   "isin": "KRG530001533",
+   "security_group": "EN",
+   "preferred_code": "0"
+  },
+  {
+   "code": "Q530154",
+   "name": "삼성 인버스 은 선물 ETN",
+   "market": "KOSPI",
+   "isin": "KRG530001541",
+   "security_group": "EN",
+   "preferred_code": "0"
+  },
+  {
+   "code": "Q530155",
+   "name": "삼성 구리 선물 ETN",
+   "market": "KOSPI",
+   "isin": "KRG530001558",
+   "security_group": "EN",
+   "preferred_code": "0"
+  },
+  {
+   "code": "Q530156",
+   "name": "삼성 인버스 구리 선물 ETN",
+   "market": "KOSPI",
+   "isin": "KRG530001566",
    "security_group": "EN",
    "preferred_code": "0"
   },
@@ -18699,22 +18755,6 @@
    "name": "삼성 인버스 2X 구리 선물 ETN(H)",
    "market": "KOSPI",
    "isin": "KRG532400642",
-   "security_group": "EN",
-   "preferred_code": "0"
-  },
-  {
-   "code": "Q550069",
-   "name": "N2 레버리지 구리 선물 ETN(H)",
-   "market": "KOSPI",
-   "isin": "KRG550000696",
-   "security_group": "EN",
-   "preferred_code": "0"
-  },
-  {
-   "code": "Q550070",
-   "name": "N2 인버스 레버리지 구리 선물 ETN(H)",
-   "market": "KOSPI",
-   "isin": "KRG550000704",
    "security_group": "EN",
    "preferred_code": "0"
   },
@@ -18843,38 +18883,6 @@
    "name": "한투 인버스2X플래티넘선물 ETN",
    "market": "KOSPI",
    "isin": "KRG570000700",
-   "security_group": "EN",
-   "preferred_code": "0"
-  },
-  {
-   "code": "Q570071",
-   "name": "한투 구리선물 ETN",
-   "market": "KOSPI",
-   "isin": "KRG570000718",
-   "security_group": "EN",
-   "preferred_code": "0"
-  },
-  {
-   "code": "Q570072",
-   "name": "한투 레버리지구리선물 ETN",
-   "market": "KOSPI",
-   "isin": "KRG570000726",
-   "security_group": "EN",
-   "preferred_code": "0"
-  },
-  {
-   "code": "Q570073",
-   "name": "한투 인버스2X구리선물 ETN",
-   "market": "KOSPI",
-   "isin": "KRG570000734",
-   "security_group": "EN",
-   "preferred_code": "0"
-  },
-  {
-   "code": "Q570074",
-   "name": "한투 유럽탄소배출권선물 ETN(H)",
-   "market": "KOSPI",
-   "isin": "KRG570000742",
    "security_group": "EN",
    "preferred_code": "0"
   },
@@ -19235,22 +19243,6 @@
    "name": "한투 인버스2XS&P500선물 ETN(H)",
    "market": "KOSPI",
    "isin": "KRG572100235",
-   "security_group": "EN",
-   "preferred_code": "0"
-  },
-  {
-   "code": "Q580032",
-   "name": "KB 레버리지 구리 선물 ETN(H)",
-   "market": "KOSPI",
-   "isin": "KRG580000328",
-   "security_group": "EN",
-   "preferred_code": "0"
-  },
-  {
-   "code": "Q580033",
-   "name": "KB 인버스 2X 구리 선물 ETN(H)",
-   "market": "KOSPI",
-   "isin": "KRG580000336",
    "security_group": "EN",
    "preferred_code": "0"
   },
@@ -19719,30 +19711,6 @@
    "preferred_code": "0"
   },
   {
-   "code": "Q610028",
-   "name": "메리츠 레버리지 구리 선물 ETN(H)",
-   "market": "KOSPI",
-   "isin": "KRG610000280",
-   "security_group": "EN",
-   "preferred_code": "0"
-  },
-  {
-   "code": "Q610029",
-   "name": "메리츠 인버스 2X 구리 선물 ETN(H)",
-   "market": "KOSPI",
-   "isin": "KRG610000298",
-   "security_group": "EN",
-   "preferred_code": "0"
-  },
-  {
-   "code": "Q610030",
-   "name": "메리츠 S&P 유럽탄소배출권 선물 ETN(H)",
-   "market": "KOSPI",
-   "isin": "KRG610000306",
-   "security_group": "EN",
-   "preferred_code": "0"
-  },
-  {
    "code": "Q610034",
    "name": "메리츠 대표 농산물 선물 ETN(H)",
    "market": "KOSPI",
@@ -20192,7 +20160,7 @@
   },
   {
    "code": "Q610102",
-   "name": "메리츠 솔랙티브 금 선물 ETN(H)",
+   "name": "메리츠 금 선물 ETN(H)",
    "market": "KOSPI",
    "isin": "KRG610001023",
    "security_group": "EN",
@@ -20200,7 +20168,7 @@
   },
   {
    "code": "Q610103",
-   "name": "메리츠 솔랙티브 레버리지 금 선물 ETN(H)",
+   "name": "메리츠 레버리지 금 선물 ETN(H)",
    "market": "KOSPI",
    "isin": "KRG610001031",
    "security_group": "EN",
@@ -20208,7 +20176,7 @@
   },
   {
    "code": "Q610104",
-   "name": "메리츠 솔랙티브 인버스 2X 금 선물 ETN(H)",
+   "name": "메리츠 인버스 2X 금 선물 ETN(H)",
    "market": "KOSPI",
    "isin": "KRG610001049",
    "security_group": "EN",
@@ -20248,7 +20216,7 @@
   },
   {
    "code": "Q610113",
-   "name": "메리츠 솔랙티브 구리 선물 ETN(H)",
+   "name": "메리츠 구리 선물 ETN(H)",
    "market": "KOSPI",
    "isin": "KRG610001130",
    "security_group": "EN",
@@ -20256,7 +20224,7 @@
   },
   {
    "code": "Q610114",
-   "name": "메리츠 솔랙티브 2X 구리 선물 ETN(H)",
+   "name": "메리츠 레버리지 구리 선물 ETN(H)",
    "market": "KOSPI",
    "isin": "KRG610001148",
    "security_group": "EN",
@@ -20264,9 +20232,33 @@
   },
   {
    "code": "Q610115",
-   "name": "메리츠 솔랙티브 -2X 구리 선물 ETN(H)",
+   "name": "메리츠 인버스 2X 구리 선물 ETN(H)",
    "market": "KOSPI",
    "isin": "KRG610001155",
+   "security_group": "EN",
+   "preferred_code": "0"
+  },
+  {
+   "code": "Q610116",
+   "name": "메리츠 대표농산물 선물 ETN(H) B",
+   "market": "KOSPI",
+   "isin": "KRG610001163",
+   "security_group": "EN",
+   "preferred_code": "0"
+  },
+  {
+   "code": "Q610117",
+   "name": "메리츠 레버리지 대표농산물 선물 ETN(H) B",
+   "market": "KOSPI",
+   "isin": "KRG610001171",
+   "security_group": "EN",
+   "preferred_code": "0"
+  },
+  {
+   "code": "Q610118",
+   "name": "메리츠 인버스2X 대표농산물 선물 ETN(H) B",
+   "market": "KOSPI",
+   "isin": "KRG610001189",
    "security_group": "EN",
    "preferred_code": "0"
   },
@@ -21687,6 +21679,14 @@
    "preferred_code": "0"
   },
   {
+   "code": "0147B0",
+   "name": "래블업",
+   "market": "KOSDAQ",
+   "isin": "KR70147B0005",
+   "security_group": "ST",
+   "preferred_code": "0"
+  },
+  {
    "code": "014940",
    "name": "오리엔탈정공",
    "market": "KOSDAQ",
@@ -21707,6 +21707,14 @@
    "name": "삼륭물산",
    "market": "KOSDAQ",
    "isin": "KR7014970008",
+   "security_group": "ST",
+   "preferred_code": "0"
+  },
+  {
+   "code": "0153R0",
+   "name": "바로팜",
+   "market": "KOSDAQ",
+   "isin": "KR70153R0008",
    "security_group": "ST",
    "preferred_code": "0"
   },
@@ -21771,6 +21779,14 @@
    "name": "SGC E&C",
    "market": "KOSDAQ",
    "isin": "KR7016250003",
+   "security_group": "ST",
+   "preferred_code": "0"
+  },
+  {
+   "code": "0162D0",
+   "name": "동원파츠",
+   "market": "KOSDAQ",
+   "isin": "KR70162D0003",
    "security_group": "ST",
    "preferred_code": "0"
   },
@@ -21851,6 +21867,14 @@
    "name": "세명전기",
    "market": "KOSDAQ",
    "isin": "KR7017510009",
+   "security_group": "ST",
+   "preferred_code": "0"
+  },
+  {
+   "code": "0175C0",
+   "name": "유캐스트",
+   "market": "KOSDAQ",
+   "isin": "KR70175C0009",
    "security_group": "ST",
    "preferred_code": "0"
   },
@@ -22107,6 +22131,14 @@
    "name": "티케이지애강",
    "market": "KOSDAQ",
    "isin": "KR7022220008",
+   "security_group": "ST",
+   "preferred_code": "0"
+  },
+  {
+   "code": "0222E0",
+   "name": "아이엠스팩1호",
+   "market": "KOSDAQ",
+   "isin": "KR70222E0000",
    "security_group": "ST",
    "preferred_code": "0"
   },
@@ -22573,14 +22605,6 @@
    "isin": "KR7032680001",
    "security_group": "ST",
    "preferred_code": "0"
-  },
-  {
-   "code": "032685",
-   "name": "소프트센우",
-   "market": "KOSDAQ",
-   "isin": "KR7032681009",
-   "security_group": "ST",
-   "preferred_code": "2"
   },
   {
    "code": "032750",
@@ -27087,14 +27111,6 @@
    "preferred_code": "0"
   },
   {
-   "code": "097780",
-   "name": "에코볼트",
-   "market": "KOSDAQ",
-   "isin": "KR7097780001",
-   "security_group": "ST",
-   "preferred_code": "0"
-  },
-  {
    "code": "097800",
    "name": "윈팩",
    "market": "KOSDAQ",
@@ -28600,7 +28616,7 @@
   },
   {
    "code": "148250",
-   "name": "알엔투테크놀로지",
+   "name": "스퀘어텍",
    "market": "KOSDAQ",
    "isin": "KR7148250004",
    "security_group": "ST",
@@ -29432,7 +29448,7 @@
   },
   {
    "code": "200350",
-   "name": "아티스트스튜디오",
+   "name": "스튜디오쏠쏠",
    "market": "KOSDAQ",
    "isin": "KR7200350007",
    "security_group": "ST",
@@ -29560,7 +29576,7 @@
   },
   {
    "code": "205500",
-   "name": "넥써쓰",
+   "name": "원",
    "market": "KOSDAQ",
    "isin": "KR7205500002",
    "security_group": "ST",
@@ -29568,7 +29584,7 @@
   },
   {
    "code": "206400",
-   "name": "베노티앤알",
+   "name": "아인스팩씨엔에스",
    "market": "KOSDAQ",
    "isin": "KR7206400004",
    "security_group": "ST",
@@ -30080,7 +30096,7 @@
   },
   {
    "code": "223310",
-   "name": "사토시홀딩스",
+   "name": "한국첨단솔루션",
    "market": "KOSDAQ",
    "isin": "KR7223310004",
    "security_group": "ST",
@@ -31095,6 +31111,14 @@
    "preferred_code": "0"
   },
   {
+   "code": "271160",
+   "name": "하나에어로",
+   "market": "KOSDAQ",
+   "isin": "KR7271160004",
+   "security_group": "ST",
+   "preferred_code": "0"
+  },
+  {
    "code": "271830",
    "name": "팸텍",
    "market": "KOSDAQ",
@@ -31728,7 +31752,7 @@
   },
   {
    "code": "304840",
-   "name": "피플바이오",
+   "name": "타임X AI",
    "market": "KOSDAQ",
    "isin": "KR7304840002",
    "security_group": "ST",
@@ -31832,7 +31856,7 @@
   },
   {
    "code": "309930",
-   "name": "조이웍스앤코",
+   "name": "온길 넥스트",
    "market": "KOSDAQ",
    "isin": "KR7309930006",
    "security_group": "ST",
@@ -32443,6 +32467,14 @@
    "name": "이노진",
    "market": "KOSDAQ",
    "isin": "KR7344860002",
+   "security_group": "ST",
+   "preferred_code": "0"
+  },
+  {
+   "code": "345290",
+   "name": "영광와이케이엠씨",
+   "market": "KOSDAQ",
+   "isin": "KR7345290001",
    "security_group": "ST",
    "preferred_code": "0"
   },
@@ -34583,6 +34615,14 @@
    "preferred_code": "0"
   },
   {
+   "code": "471800",
+   "name": "에이엘로봇",
+   "market": "KOSDAQ",
+   "isin": "KR7471800003",
+   "security_group": "ST",
+   "preferred_code": "0"
+  },
+  {
    "code": "471820",
    "name": "셀로맥스사이언스",
    "market": "KOSDAQ",
@@ -34655,14 +34695,6 @@
    "preferred_code": "0"
   },
   {
-   "code": "474660",
-   "name": "신한제12호스팩",
-   "market": "KOSDAQ",
-   "isin": "KR7474660008",
-   "security_group": "ST",
-   "preferred_code": "0"
-  },
-  {
    "code": "474930",
    "name": "신한제13호스팩",
    "market": "KOSDAQ",
@@ -34683,14 +34715,6 @@
    "name": "엔알비",
    "market": "KOSDAQ",
    "isin": "KR7475230009",
-   "security_group": "ST",
-   "preferred_code": "0"
-  },
-  {
-   "code": "475240",
-   "name": "하나32호스팩",
-   "market": "KOSDAQ",
-   "isin": "KR7475240008",
    "security_group": "ST",
    "preferred_code": "0"
   },
@@ -35127,6 +35151,14 @@
    "preferred_code": "0"
   },
   {
+   "code": "493260",
+   "name": "옵토닉스",
+   "market": "KOSDAQ",
+   "isin": "KR7493260004",
+   "security_group": "ST",
+   "preferred_code": "0"
+  },
+  {
    "code": "493280",
    "name": "아이엠바이오로직스",
    "market": "KOSDAQ",
@@ -35139,6 +35171,14 @@
    "name": "지에프아이",
    "market": "KOSDAQ",
    "isin": "KR7493330005",
+   "security_group": "ST",
+   "preferred_code": "0"
+  },
+  {
+   "code": "493410",
+   "name": "넥스아이",
+   "market": "KOSDAQ",
+   "isin": "KR7493410005",
    "security_group": "ST",
    "preferred_code": "0"
   },
@@ -35159,10 +35199,26 @@
    "preferred_code": "0"
   },
   {
+   "code": "495910",
+   "name": "이에스티",
+   "market": "KOSDAQ",
+   "isin": "KR7495910002",
+   "security_group": "ST",
+   "preferred_code": "0"
+  },
+  {
    "code": "496070",
    "name": "신한제16호스팩",
    "market": "KOSDAQ",
    "isin": "KR7496070004",
+   "security_group": "ST",
+   "preferred_code": "0"
+  },
+  {
+   "code": "498150",
+   "name": "엠비디",
+   "market": "KOSDAQ",
+   "isin": "KR7498150002",
    "security_group": "ST",
    "preferred_code": "0"
   },

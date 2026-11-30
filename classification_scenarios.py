@@ -63,18 +63,19 @@ def official_snapshot_contract(payload, index_key, as_of, ref_date, price_date, 
         query = datetime.strptime(payload["requested_date"], "%Y%m%d").date()
         ref = datetime.strptime(ref_date, "%Y%m%d").date()
         through = datetime.strptime(as_of, "%Y%m%d").date()
-        if (observed.date() != current.date() or attempted.date() != current.date()
-                or observed > current or attempted > current or observed > attempted
-                or query > observed.date() or through > query or through > ref
-                or payload["requested_date"] != price_date):
-            raise ValueError("Snapshot freshness or query condition mismatch")
+        if (observed > current or attempted > current or observed > attempted
+                or query > observed.date() or through > query or through > ref):
+            raise ValueError("Snapshot date or query condition mismatch")
         if (payload.get("mode") != "official_current_snapshot" or payload.get("historical_asof_supported") is not False
                 or any(payload.get(k) is not None for k in ("returned_as_of", "valid_from", "valid_to"))):
             raise ValueError("Unsupported historical classification claim")
-        if (not isinstance(collection, dict) or collection.get("schema_version") != 1
-                or collection.get("status") != "ok" or collection.get("snapshot_id") != payload.get("snapshot_id")
-                or collection.get("requested_date") != payload["requested_date"]):
-            raise ValueError("Collection is not the current verified cache")
+        if not isinstance(collection, dict) or collection.get("schema_version") != 1:
+            raise ValueError("Collection status unavailable")
+        # 수집 성공이면 그 수집본이어야 한다. 실패면 마지막으로 검증된 캐시를 그대로 쓴다(GICS로 되돌리지 않음).
+        if collection.get("status") == "ok" and (collection.get("snapshot_id") != payload.get("snapshot_id")
+                                                 or collection.get("requested_date") != payload["requested_date"]):
+            raise ValueError("Collection is not the verified cache")
+        cached = collection.get("status") != "ok" or observed.date() != current.date()
         records = payload["records"]
         codes, groups, sectors = [], set(), set()
         if not isinstance(records, list) or not records:
@@ -119,6 +120,7 @@ def official_snapshot_contract(payload, index_key, as_of, ref_date, price_date, 
             raise ValueError("Official source mapping inconsistent")
         date_status = "current_snapshot_after_review" if observed.date() > ref else "current_snapshot_during_review"
         dates.update(classification_date_status=date_status, current_snapshot_date=observed.strftime("%Y%m%d"),
+                     classification_cache_used=cached,
                      date_warning=f"분류 관측 {observed:%Y-%m-%d} · 심사가격 {through:%Y-%m-%d}. 조회조건일은 시세 조건이며 과거 분류 효력일을 보장하지 않습니다. 현재 공식 분류 기준 민감도입니다.")
     except (OSError, ValueError, TypeError, KeyError, AttributeError):
         errors.append("KRICS 공식 스냅샷의 당일 수집·날짜·전체응답·캐시 결합 검증 실패; 이전 정상 결과와 구분합니다.")

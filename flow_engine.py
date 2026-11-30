@@ -161,13 +161,22 @@ def variant_membership(result, scenario):
     selected = [r["code"] for r in result["all"]
                 if (r.get("status") or "").startswith(("유지", "신규편입"))]
     scheme, policy = scenario.split(":", 1)
-    held = scheme != "GICS"
-    return {"codes": selected, "status": "hold" if held else "estimated",
-            "basis": f"{'기존 GICS' if not held else 'KRICS-' + scheme} · 300위 재량 {'적용' if policy == 'applied' else '미적용'} · 공식 확정 아님",
-            "classification": "GICS" if not held else "KRICS", "scenario_id": scenario,
-            "small_cap_policy": policy,
-            "hold_reasons": [reason("krics_weight_inputs_unverified",
-                "KRICS 분류 적용 시점과 공식 유동주식비율·가중 입력 확인 전 매매 추정은 HOLD입니다.")] if held else []}
+    krics = scheme != "GICS"
+    # KOSDAQ 150도 CAP이 없어 KRICS 시나리오를 GICS와 같은 상대가중 모형으로 추정한다.
+    return {"codes": selected, "status": "estimated",
+            "basis": f"{'KRICS-' + scheme if krics else '기존 GICS'} · 300위 재량 {'적용' if policy == 'applied' else '미적용'} · 공식 확정 아님",
+            "classification": "KRICS" if krics else "GICS", "scenario_id": scenario,
+            "small_cap_policy": policy, "hold_reasons": []}
+
+
+def official_event(cfg, official, stocks, holdings, etf_master, analysis, adv, prices_at, supplied):
+    """KRX 공표 확정 구성으로 계산한 수급. 구성은 확정이고 비중은 같은 상대가중 모형 추정이다."""
+    selected = [r["code"] for r in official["all"] if r["status"] in ("유지", "신규편입")]
+    require_current_prices(stocks, selected, cfg["name"])
+    membership = {"codes": selected, "status": "official", "classification": "KRICS",
+                  "basis": "KRX 공표 확정 구성 · 비중은 추정", "hold_reasons": []}
+    return dict(calculate_event(cfg, membership, stocks, holdings, etf_master, analysis, adv, prices_at, cfg["cycle"], supplied),
+                scenario_id="OFFICIAL")
 
 
 def main():
@@ -219,9 +228,25 @@ def main():
                 scenario_event.update(scenario_id=scenario_id, small_cap_policy=scenario_membership["small_cap_policy"],
                                       passed=event["passed"])
                 scenario_flows[scenario_id] = scenario_event
-            event["scenario_id"] = "GICS:applied"
-            event["small_cap_policy"] = "applied"
-            event["scenario_flows"] = scenario_flows
+            if analysis[cfg["key"]].get("official"):
+                scenario_flows["OFFICIAL"] = dict(official_event(cfg, analysis[cfg["key"]]["official"], stocks, holdings,
+                    etf_master, analysis, adv, prices_at, supplied), passed=event["passed"])
+            primary = {"OFFICIAL": "OFFICIAL", "A": "A:applied"}.get(analysis[cfg["key"]].get("primary_scenario"), "GICS:applied")
+            event = dict(scenario_flows[primary], scenario_flows=scenario_flows)
+        if cfg["key"] == "kospi200" and analysis["kospi200"].get("primary_scenario", "GICS") != "GICS":
+            # KOSPI 200은 CAP이 없어 분류와 무관하게 같은 상대가중 모형으로 추정한다. 기본 외 시나리오는 비교용.
+            scenario_flows = {"GICS": dict(event, scenario_id="GICS")}
+            if analysis["kospi200"].get("official"):
+                scenario_flows["OFFICIAL"] = dict(official_event(cfg, analysis["kospi200"]["official"], stocks, holdings,
+                    etf_master, analysis, adv, prices_at, supplied), passed=event["passed"])
+            for scenario_id, variant in (analysis["kospi200"]["classification_scenarios"].get("scenarios") or {}).items():
+                selected = [r["code"] for r in variant["all"] if (r.get("status") or "").startswith(("유지", "신규편입"))]
+                require_current_prices(stocks, selected, cfg["name"])
+                scenario_membership = {"codes": selected, "status": "estimated", "classification": "KRICS",
+                                       "basis": f"KRICS-{scenario_id} 선정 시뮬레이션 · 공식 결과 아님", "hold_reasons": []}
+                scenario_flows[scenario_id] = dict(calculate_event(cfg, scenario_membership, stocks, holdings, etf_master,
+                    analysis, adv, prices_at, cfg["cycle"], supplied), scenario_id=scenario_id, passed=event["passed"])
+            event = dict(scenario_flows[analysis["kospi200"]["primary_scenario"]], scenario_flows=scenario_flows)
         out["events"].append(event)
         print(cfg["key"], event["availability"], "hold reasons", len(event["hold_reasons"]))
     aggregate = list(out["events"])

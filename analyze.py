@@ -17,6 +17,7 @@ from collections import defaultdict
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
+from flow_calculation import adjusted_weights
 from classification_scenarios import classification_comparison, gics_smallcap_comparison, load_collection_status, load_mapping
 from ipo_eligibility import assess_first15
 from calendar_events import CALENDAR_YEARS, next_cycle, review_availability, review_windows, events_upcoming
@@ -418,7 +419,7 @@ def run_krx_index(con, stocks, holdings, key, cfg, sector_etf_map, as_of=None, w
     review_prices = anchor_stocks(con, stocks, review_as_of) if as_of > review_as_of else None
     market_ranks = market_common_ranks(stocks, stats, cfg["market"])
     cur = {r["code"] for r in holdings[cfg["proxy"]]["rows"] if r.get("code")}
-    curw = {r["code"]: r.get("weight") for r in holdings[cfg["proxy"]]["rows"] if r.get("code")}
+    curw = {c: round(w, 4) for c, w in adjusted_weights(holdings[cfg["proxy"]], stocks, {}).items()}
     univ = []
     review_rows = []
     missing_review_data = []
@@ -478,9 +479,78 @@ def run_krx_index(con, stocks, holdings, key, cfg, sector_etf_map, as_of=None, w
     }
 
 
+def load_official_results():
+    """KRX 공표 확정 편출입: 적용일 → 지수별 편입·편출 목록."""
+    path = DATA / "official_results.json"
+    if not path.exists():
+        return {}
+    return {r["apply"]: r["indexes"] for r in json.loads(path.read_text(encoding="utf-8"))["reviews"]}
+
+
+def official_result(index_result, review):
+    """확정 편출입을 기본 예측(KRICS-A, 없으면 GICS)의 심사행에 덮어쓴 결과. 예측 결과는 바꾸지 않는다."""
+    base = (index_result["classification_scenarios"].get("scenarios") or {}).get("A") or index_result
+    adds = {r["code"]: r["name"] for r in review["adds"]}
+    dels = {r["code"]: r["name"] for r in review["dels"]}
+    rows = copy.deepcopy(base["all"])
+    known = {r["code"] for r in rows}
+    rows += [{"code": c, "name": n, "is_cur": c in dels} for c, n in {**adds, **dels}.items() if c not in known]
+    sectors = defaultdict(lambda: {"n_univ": 0, "n_exist": 0, "n_sel": 0, "mcap": 0.0})
+    for r in rows:
+        for field in ("confidence", "conf_note", "note", "discretionary_action", "risk"):
+            r.pop(field, None)
+        r["status"] = "신규편입" if r["code"] in adds else "편출" if r["code"] in dels else "유지" if r.get("is_cur") else "미선정"
+        s = sectors[r.get("sector") or "미분류"]
+        s["n_univ"] += 1
+        s["n_exist"] += int(bool(r.get("is_cur")))
+        s["n_sel"] += int(r["status"] in ("유지", "신규편입"))
+        s["mcap"] += r.get("avg_mcap") or 0
+    return {**{k: copy.deepcopy(index_result[k]) for k in ("key", "name", "proxy_etf", "proxy_date", "window", "data_through", "n_current", "n_universe")},
+            "n_selected": sum(r["status"] in ("유지", "신규편입") for r in rows), "rules": "KRX 공표 확정 구성",
+            "official_result": True, "scenario_id": "OFFICIAL", "classification": {"scheme": "KRICS", "status": "official"},
+            "adds": [r for r in rows if r["status"] == "신규편입"], "dels": [r for r in rows if r["status"] == "편출"],
+            "watch_keep": [], "watch_new": [], "largecap_candidates": [], "dropped_sectors": [], "excluded_current": [],
+            "sectors": dict(sorted(sectors.items(), key=lambda kv: -kv[1]["mcap"])), "all": rows}
+
+
+def krx_skip_history(stocks, before_apply, data_dir=DATA):
+    """규칙상 편입이었는데 KRX가 넣지 않은 종목: {지수: {코드: [회차]}}. 제외 사유는 공표되지 않는다."""
+    out = {"kospi200": defaultdict(list), "kosdaq150": defaultdict(list)}
+    path = data_dir / "backtest_june.json"   # 2026.06은 사전 예측 기록이 없어 같은 규칙의 재현 결과를 쓴다.
+    if path.exists():
+        codes = {s["name"]: c for c, s in stocks.items() if s["is_common"]}
+        for key, result in json.loads(path.read_text(encoding="utf-8")).items():
+            for name in result.get("adds_fp", []) if key in out else []:
+                if name in codes:
+                    out[key][codes[name]].append(result["review"][:7].replace(".", "-"))
+    path = data_dir / "official_results.json"
+    for review in json.loads(path.read_text(encoding="utf-8"))["reviews"] if path.exists() else []:
+        if review["apply"] >= before_apply:
+            continue
+        for key in out:
+            forecast = review["forecast"].get(key, {}).get(review["forecast"]["primary"].get(key))
+            confirmed = {r["code"] for r in review["indexes"].get(key, {}).get("adds", [])}
+            for row in forecast["adds"] if forecast else []:
+                if row["code"] not in confirmed:
+                    out[key][row["code"]].append(review["id"])
+    return out
+
+
+def flag_krx_skips(result, skipped):
+    """편입 후보에 과거 KRX 미편입 이력을 붙이고, 편입 예상이면 확신도를 낮춘다."""
+    for field in ("all", "adds", "watch_new", "largecap_candidates"):
+        for row in result.get(field) or []:
+            if not row.get("is_cur") and skipped.get(row["code"]):
+                row["krx_skipped"] = skipped[row["code"]]
+    for row in result["adds"]:
+        if row.get("krx_skipped"):
+            row["confidence"] = "低"
+            row["conf_note"] = f"KRX 미편입 이력 {'·'.join(row['krx_skipped'])} · {row.get('conf_note') or ''}".rstrip(" ·")
+
+
 def run_kospi100_50(k200_result, holdings):
     """KOSPI 100/50: 12월 정기심사에서 선정된 KOSPI200 구성종목 중 일평균시총 상위 100/50 (기존 120%/신규 80% 버퍼)"""
-    pool = [u for u in k200_result["all"] if u["status"] and u["status"].startswith(("유지", "신규편입"))]
+    pool = [u for u in k200_result["all"] if u["status"] and u["status"].startswith(("유지", "신규편입")) and u.get("avg_mcap")]
     pool.sort(key=lambda u: -u["avg_mcap"])
     out = {}
     for name, N, hk in (("kospi100", 100, "kospi100"),):
@@ -510,8 +580,10 @@ def run_kospi100_50(k200_result, holdings):
         dels += [{"code": c, "name": next((r["name"] for r in holdings[hk]["rows"] if r.get("code") == c), c), "k100_rank": None, "note": "KOSPI200 편출/심사제외"}
                  for c in cur if c not in ranks]
         out[name] = {"N": N, "adds": adds, "dels": dels, "n_current": len(cur), "proxy_date": holdings[hk]["date"],
-                     "parent_source": {"key": "kospi200", "classification": "GICS", "scenario_id": None,
-                                       "comparison_applied": False, "as_of": k200_result.get("data_through")},
+                     "parent_source": {"key": "kospi200", "classification": k200_result["classification"]["scheme"],
+                                       "scenario_id": k200_result.get("scenario_id"),
+                                       "comparison_applied": k200_result["classification"]["scheme"] == "KRICS",
+                                       "as_of": k200_result.get("data_through")},
                      "border": [dict(u, k100_rank=ranks[u["code"]], is_cur=u["code"] in cur) for u in pool[int(N * 0.7):int(N * 1.25)]]}
     return out
 
@@ -741,7 +813,25 @@ def main():
             snapshot_now=now, collection_status=krics_collection)
     kq150["small_cap_policy"] = "applied"
     kq150["smallcap_scenarios"] = gics_smallcap_comparison(kq150, cfg_kq150, select_krx_rows)
-    k100 = run_kospi100_50(k200, holdings)
+    # 12월 정기변경은 심사기준일(10/30) KRICS 분류로 심사한다. 비교가 준비되면 KRICS-A가 기본 예상이다.
+    for index_result in (k200, kq150):
+        index_result["primary_scenario"] = "A" if index_result["classification_scenarios"]["status"] == "ready" else "GICS"
+    for index_result in (k200, kq150):
+        skipped = krx_skip_history(stocks, index_result["window"]["apply"])[index_result["key"]]
+        comparison = index_result["classification_scenarios"]
+        variants = [index_result, *index_result.get("smallcap_scenarios", {}).values(), *comparison.get("scenarios", {}).values()]
+        variants += [v for scenarios in comparison.get("smallcap_scenarios", {}).values() for v in scenarios.values()]
+        for variant in {id(v): v for v in variants}.values():   # 같은 결과 객체가 두 경로로 들어온다
+            flag_krx_skips(variant, skipped)
+    # KRX가 결과를 공표한 회차는 확정 구성이 기본이다. 예측(GICS·KRICS-A·B)은 비교용으로 그대로 둔다.
+    official = load_official_results()
+    for index_result in (k200, kq150):
+        review = official.get(index_result["window"]["apply"], {}).get(index_result["key"])
+        if review:
+            index_result["official"] = official_result(index_result, review)
+            index_result["primary_scenario"] = "OFFICIAL"
+    k200_primary = k200.get("official") or (k200["classification_scenarios"]["scenarios"]["A"] if k200["primary_scenario"] == "A" else k200)
+    k100 = run_kospi100_50(k200_primary, holdings)
 
     top_cycle = next_cycle("fn_top10", today)
     semi_cycle = next_cycle("fn_semitop10", today)
@@ -771,6 +861,8 @@ def main():
         warnings.append(f"미완료 또는 전 시장 거래대금 0인 시세를 제외하고 {as_of} 완료 시세로 계산했습니다.")
     if as_of < completed_session_date(now).strftime("%Y%m%d"):
         warnings.append(f"최근 완료 거래일 시세가 없어 {as_of} 데이터를 사용합니다.")
+    if k200["classification_scenarios"].get("classification_cache_used"):
+        warnings.append(f"KRICS 분류: 오늘 수집본이 없어 {k200['classification_scenarios']['current_snapshot_date']} 검증 수집본을 사용합니다.")
     if fx_quality["status"] != "ok":
         warnings.append("환율 수집 실패: 검증된 이전 환율과 원래 관측시각을 사용합니다." if fx_quality["status"] == "fallback"
                         else "환율 출처·관측시각을 검증할 수 없어 MSCI 계산을 보류합니다.")

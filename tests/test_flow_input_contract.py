@@ -124,6 +124,15 @@ class FlowInputContractTests(unittest.TestCase):
         self.assertEqual(values["A"][0], .05)
         self.assertEqual(values["B"][0], 1)
 
+    def test_share_counts_replace_rounded_pdf_weights(self):
+        stocks = {"A": {"close": 100.0}, "B": {"close": 50.0}}
+        holding = {"rows": [{"code": "A", "weight": 99.99, "count": 999.0}, {"code": "B", "weight": 0.0, "count": 2.0}]}
+        weights = fc.adjusted_weights(holding, stocks, {})
+        self.assertAlmostEqual(weights["B"], 100 * 100 / (99900 + 100))
+        self.assertAlmostEqual(sum(weights.values()), 100)
+        holding["rows"][1]["count"] = None
+        self.assertEqual(fc.adjusted_weights(holding, stocks, {})["B"], 0)
+
     def test_notional_deducts_only_underlying_etfs_included_in_aum(self):
         rows = [{"name": "KODEX 코스닥150", "weight": 27.72}, {"name": "RISE 코스닥150", "weight": 1.2},
                 {"name": "SOL 코스닥150", "weight": .37}, {"name": "KIWOOM 코스닥150", "weight": .08}]
