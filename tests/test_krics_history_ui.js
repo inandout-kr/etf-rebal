@@ -37,7 +37,7 @@ assert.match(mount.innerHTML,/분류 관측 2026-11-11/);
 vm.runInContext(`A.kosdaq150.classification_scenarios.status='HOLD';A.kosdaq150.classification_scenarios.scenarios={};
 A.kosdaq150.classification_scenarios.smallcap_scenarios={};A.kosdaq150.classification_scenarios.hold_reasons=['FRESH_COLLECTION_FAILED'];`,ui.context);
 ui.context.renderKrx(key,mount);
-assert.match(mount.innerHTML,/KRICS-A · 최신 계산 HOLD/);
+assert.match(mount.innerHTML,/KRICS-A · 계산 보류/);
 assert.match(mount.innerHTML,/FRESH_COLLECTION_FAILED/);
 assert(mount.innerHTML.includes('<option value="A" selected>'));
 assert(mount.innerHTML.includes('<option value="B"'));
@@ -48,14 +48,14 @@ assert(mount.innerHTML.includes(prior.as_of.slice(0,4)+'-'+prior.as_of.slice(4,6
 // Simulate page reinitialization while preserving the user's local selection.
 vm.runInContext(`delete krxViewState.kosdaq150`,ui.context);
 ui.context.renderKrx(key,mount);
-assert.match(mount.innerHTML,/KRICS-A · 최신 계산 HOLD/);
+assert.match(mount.innerHTML,/KRICS-A · 계산 보류/);
 assert(mount.innerHTML.includes('<option value="not_applied" selected>'));
 // History is a separate view and never scales today's flow rows or AUM.
 const date=ui.elements.get(key+'-reference');date.value='last_good';date.onchange();
-assert.match(mount.innerHTML,/과거 보관 결과 · 현재 예측 아님/);
+assert.match(mount.innerHTML,/<span class="badge warn">과거 계산<\/span>/);
 assert.match(mount.innerHTML,/ONLY_HISTORICAL_CANDIDATE/);
 assert(!mount.innerHTML.includes('ONLY_CURRENT_'));
-assert.match(mount.innerHTML,/이 과거 보기의 수급은 HOLD/);
+assert.match(mount.innerHTML,/수급은 표시하지 않음/);
 assert(!mount.innerHTML.includes('패시브 매수'));
 assert(!mount.innerHTML.includes('type="number"'));
 assert(!mount.innerHTML.includes('NaN'));
@@ -71,5 +71,5 @@ assert.match(mount.innerHTML,/ONLY_HISTORICAL_CANDIDATE/);
 ui.context.renderKrx(key,mount,'B','applied','current');
 assert(ui.elements.get(key+'-tables').innerHTML.includes('ONLY_CURRENT_B_applied'));
 assert(!mount.innerHTML.includes('ONLY_HISTORICAL_CANDIDATE'));
-assert.match(mount.innerHTML,/매매 추정은 HOLD/);
+assert(!mount.innerHTML.includes('NaN'));
 console.log('PASS: ready/HOLD/recovery and reload retain A/B plus policy; historical candidates and null flows remain separate');

@@ -40,11 +40,15 @@ class FrozenClassificationTests(unittest.TestCase):
             with self.subTest(key=key):
                 base = self.base(key)
                 rows = copy.deepcopy(base["all"])
+                # The KRX skip-history flag is applied after selection, as in the producer.
+                skipped = {r["code"]: r["krx_skipped"] for r in rows if r.get("krx_skipped")}
                 for row in rows:
+                    row.pop("krx_skipped", None)
                     for field in DERIVED_FIELDS:
                         row.pop(field, None)
                 current = {r["code"] for r in rows if r["is_cur"]}
                 actual = analyze.select_krx_rows(rows, current, cfg)
+                analyze.flag_krx_skips(actual, skipped)
                 self.assertEqual(actual["all"], base["all"])
                 self.assertEqual(actual["adds"], base["adds"])
                 self.assertEqual(actual["dels"], base["dels"])

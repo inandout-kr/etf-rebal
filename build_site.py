@@ -24,6 +24,10 @@ def daily_snapshot(analysis, flows):
     for key, result in analysis.items():
         if not isinstance(result, dict) or "adds" not in result:
             continue
+        if result.get("primary_scenario") == "OFFICIAL":
+            result = result["official"]
+        elif result.get("primary_scenario") == "A":
+            result = result["classification_scenarios"]["scenarios"]["A"]
         for row in result["adds"]:
             if isinstance(row, dict) and row.get("code"):
                 candidates.append({"index": result.get("name", key), "key": key,
@@ -179,11 +183,15 @@ def main():
     keys = ["code", "name", "sector", "sector_src", "avg_mcap", "avg_trdval", "n_days", "mcap_rank", "n_exist", "n_sector",
             "rank_ratio", "cum_share", "trd_rank", "liq_ok", "primary", "status", "mktcap_now", "listing_date", "mcap15", "note",
             "is_cur", "cur_weight", "fif", "confidence", "conf_note", "ret_period", "risk", "price_as_of", "price_status", "universe_as_of",
-            "market_mcap_rank", "discretionary_action", "review_start", "review_end", "review_events", "mcap15_rank", "mcap15_n_days"]
+            "market_mcap_rank", "discretionary_action", "review_start", "review_end", "review_events", "mcap15_rank", "mcap15_n_days",
+            "krx_skipped"]
     for k in ("kospi200", "kosdaq150"):
         a[k]["all"] = slim(a[k]["all"], keys)
         for f in ("adds", "dels", "watch_keep", "watch_new"):
             a[k][f] = slim(a[k][f], keys)
+        if a[k].get("official"):
+            for f in ("all", "adds", "dels"):
+                a[k]["official"][f] = slim(a[k]["official"][f], keys)
     # 프록시 ETF 구성종목(검색용): 지수키 → [code]
     members = {k: [r["code"] for r in v["rows"] if r.get("code")] for k, v in hold.items()}
     if semi:
@@ -194,8 +202,12 @@ def main():
             # Other tracked ETFs can hold a sale outside the proxy and new universe.
             # Preserve every engine row, including null-valued HOLD fields.
             sc["rows"] = [{k: r.get(k) for k in keep if k in r} for r in sc["rows"]]
+    official_path = DATA / "official_results.json"
+    study_path = DATA / "event_study.json"
     payload = {"analysis": a, "etfs": etfs, "kb": kb, "members": members, "semi": semi, "flows": flows, "backtest": backtest, "history": history, "changes": changes,
                "krics_history": krics_history,
+               "official": json.loads(official_path.read_text(encoding="utf-8"))["reviews"] if official_path.exists() else [],
+               "event_study": json.loads(study_path.read_text(encoding="utf-8")) if study_path.exists() else None,
                "proxy": {k: {"etf": v["etf_code"], "date": v["date"], "n": len(v["rows"])} for k, v in hold.items()}}
     html = (ROOT / "template.html").read_text(encoding="utf-8")
     if html.count("/*__DATA__*/null") != 1:

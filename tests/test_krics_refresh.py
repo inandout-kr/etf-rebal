@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 import analyze
 import fetch_krics
-from classification_scenarios import classification_comparison, load_collection_status
+from classification_scenarios import classification_comparison, load_collection_status, stable_hash
 from fetch_krics import collect_snapshot, refresh_mapping
 
 
@@ -87,14 +87,30 @@ class RefreshTests(unittest.TestCase):
         self.assertEqual(result["status"], "ready")
         self.assertEqual(result["current_snapshot_date"], "20261102")
 
-    def test_same_query_date_does_not_make_stale_or_failed_snapshot_ready(self):
+    def test_failed_or_skipped_collection_uses_last_verified_cache(self):
         payload = self.collect()
-        for mutation in ("stale", "failed", "wrong_id", "future", "future_attempt", "historical_claim", "bad_date", "partial"):
+        for mutation in ("stale", "failed"):
             changed = copy.deepcopy(payload)
             status = {"schema_version": 1, "status": "ok", "attempted_at": changed["observed_at"],
                       "requested_date": changed["requested_date"], "snapshot_id": changed["snapshot_id"]}
-            if mutation == "stale": changed["observed_at"] = "2026-11-01T08:30:00+09:00"
-            if mutation == "failed": status["status"] = "HOLD"
+            if mutation == "stale":
+                changed["observed_at"] = status["attempted_at"] = "2026-11-01T08:30:00+09:00"
+                changed["snapshot_id"] = status["snapshot_id"] = stable_hash({
+                    "observed_at": changed["observed_at"], "requested_date": changed["requested_date"],
+                    "records": sorted(changed["records"], key=lambda r: r["code"])})
+            if mutation == "failed": status.update(status="HOLD", snapshot_id=None)
+            with self.subTest(mutation=mutation):
+                result = self.comparison(changed, status)
+                self.assertEqual(result["status"], "ready")
+                self.assertTrue(result["classification_cache_used"])
+        self.assertFalse(self.comparison(payload)["classification_cache_used"])
+
+    def test_unverifiable_snapshot_is_not_made_ready(self):
+        payload = self.collect()
+        for mutation in ("wrong_id", "future", "future_attempt", "historical_claim", "bad_date", "partial"):
+            changed = copy.deepcopy(payload)
+            status = {"schema_version": 1, "status": "ok", "attempted_at": changed["observed_at"],
+                      "requested_date": changed["requested_date"], "snapshot_id": changed["snapshot_id"]}
             if mutation == "wrong_id": status["snapshot_id"] = "not-the-cache"
             if mutation == "future": changed["observed_at"] = "2026-11-03T08:30:00+09:00"
             if mutation == "future_attempt": status["attempted_at"] = "2026-11-02T10:00:00+09:00"
@@ -108,13 +124,12 @@ class RefreshTests(unittest.TestCase):
                 self.assertEqual(result["smallcap_scenarios"], {})
 
     def test_partial_duplicate_summary_and_sector_mismatch_reject_before_cache_replacement(self):
-        for mutation in ("summary", "duplicate", "sector", "missing", "identity", "empty", "options"):
+        for mutation in ("summary", "duplicate", "sector", "missing", "empty", "options"):
             api = FixtureAPI()
             expected = set(api.stocks)
             if mutation == "duplicate": api.members["1020"][0] = copy.deepcopy(api.members["1010"][0])
             if mutation == "sector": api.members["10"][0] = {"isu_cd": "ZZZZZZ", "isu_abbr": "wrong"}
             if mutation == "missing": expected.add("ZZZZZZ")
-            if mutation == "identity": api.stocks[next(iter(api.stocks))]["name"] = "renamed"
             if mutation == "empty": expected = set()
             if mutation == "options": api.options.pop()
             fetch = api
@@ -130,6 +145,11 @@ class RefreshTests(unittest.TestCase):
                     self.assertEqual(status["status"], "HOLD")
                     self.assertEqual(cache.read_bytes(), before)
                     self.assertEqual(load_collection_status(status_path)["status"], "HOLD")
+
+    def test_renamed_security_keeps_the_collection_valid(self):
+        api = FixtureAPI()
+        api.stocks[next(iter(api.stocks))]["name"] = "renamed"
+        self.assertEqual(len(self.collect(api)["records"]), 48)
 
     def test_official_alias_preserves_original_option_label(self):
         payload = self.collect()

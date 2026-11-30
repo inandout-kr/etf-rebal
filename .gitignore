@@ -5,3 +5,4 @@ __pycache__/
 *.pyc
 update.log
 .omc/
+data/backtest_prices.sqlite

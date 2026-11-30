@@ -137,8 +137,8 @@ def collect_snapshot(fetch, requested_date, observed_at, stocks, expected_codes)
     if missing:
         raise ValueError("KRICS current review coverage missing: " + ", ".join(missing))
     identities = {c: r for c, r in stocks.items() if r.get("universe_active", True)}
-    mismatched = [c for c in set(records) & set(expected_codes)
-                  if c not in identities or identities[c]["name"].strip() != records[c]["name"]]
+    # 상호 변경 직후에는 종목명이 출처마다 다르다. 종목코드로만 신원을 확인한다.
+    mismatched = [c for c in set(records) & set(expected_codes) if c not in identities]
     if mismatched:
         raise ValueError("KRICS review security identity mismatch: " + ", ".join(sorted(mismatched)))
     for code, record in records.items():

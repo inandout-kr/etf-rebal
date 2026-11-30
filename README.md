@@ -6,6 +6,10 @@
 - 사이트: https://inandout-kr.github.io/etf-rebal/
 - 방법론 원문: `docs/methodology/` (KRX 지수산출방법 게시 PDF, FnGuide Methodology Book, MSCI GIMI)
 
+KOSPI 200·KOSDAQ 150은 KRICS 비교가 준비되면 **KRICS-A를 기본 예상**으로 표시하고 수급도 KRICS-A·B·GICS별로 계산합니다(`primary_scenario`). 오늘 KRICS 수집이 실패하면 마지막으로 검증된 수집본(`data/krics_mapping.json`)을 그대로 쓰고 경고만 남깁니다. 검증된 수집본이 전혀 없을 때만 기존 GICS로 돌아갑니다.
+
+KRX가 결과를 공표하면 `data/official_results.json`에 회차별 확정 편출입과 발표 직전 예측을 기록합니다. 해당 회차는 확정 구성이 기본 화면·수급 기준이 되고, 예측과의 대조는 각 지수 탭과 히스토리 탭에 표시됩니다. 프록시 ETF 현재비중은 PDF의 보유 주식수×종가로 계산합니다(반올림된 PDF 비중은 주식수가 없을 때만 사용).
+
 같은 심사 가격 관측값에서 GICS와 KRICS의 심사대상을 각각 구성하고 A/B 해석을 비교합니다. KOSDAQ 150의 300위 초과 재량 제외 적용/미적용은 A/B와 독립적인 선택입니다. KRICS는 공식 현재 분류 관측일과 심사 가격일을 구분한 민감도이며, FFR·CAP·시행일 등의 미확인 입력은 HOLD로 유지합니다. 비교 결과를 거래소의 확정 편출입으로 표시하지 않습니다. 수급 입력 형식은 [입력 계약](docs/flow_input_contract.md)을 참고합니다.
 
 ## 구성

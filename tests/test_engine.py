@@ -296,5 +296,50 @@ class WeightTests(unittest.TestCase):
                 water_fill(weights, cap)
 
 
+class KrxSkipHistoryTests(unittest.TestCase):
+    def test_prior_unexplained_exclusions_are_collected_and_lower_confidence(self):
+        import tempfile
+        stocks = {"000010": {"name": "재현오탐", "is_common": 1}, "000020": {"name": "예측오탐", "is_common": 1}}
+        review = {"id": "2026-12", "apply": "2026-12-11",
+                  "indexes": {"kosdaq150": {"adds": [{"code": "000030", "name": "적중"}], "dels": []}},
+                  "forecast": {"primary": {"kosdaq150": "A:applied"}, "kosdaq150": {"A:applied": {
+                      "adds": [{"code": "000030", "name": "적중"}, {"code": "000020", "name": "예측오탐"}], "dels": []}}}}
+        with tempfile.TemporaryDirectory() as folder:
+            data = Path(folder)
+            (data / "backtest_june.json").write_text(json.dumps({"kosdaq150": {"review": "2026.06 (재현)", "adds_fp": ["재현오탐", "DB에 없는 이름"]}}, ensure_ascii=False), encoding="utf-8")
+            (data / "official_results.json").write_text(json.dumps({"reviews": [review]}, ensure_ascii=False), encoding="utf-8")
+            current = analyze.krx_skip_history(stocks, "2026-12-11", data)["kosdaq150"]
+            following = analyze.krx_skip_history(stocks, "2027-06-11", data)["kosdaq150"]
+        # 같은 회차의 확정 결과는 그 회차 예측에 쓰지 않는다.
+        self.assertEqual(dict(current), {"000010": ["2026-06"]})
+        self.assertEqual(dict(following), {"000010": ["2026-06"], "000020": ["2026-12"]})
+        row = lambda code, cur: {"code": code, "is_cur": cur, "confidence": "高", "conf_note": "순위 여유 3.0위"}
+        result = {"all": [row("000020", False), row("000010", True)], "adds": [row("000020", False), row("000030", False)]}
+        analyze.flag_krx_skips(result, following)
+        self.assertEqual((result["adds"][0]["confidence"], result["adds"][0]["krx_skipped"]), ("低", ["2026-12"]))
+        self.assertIn("KRX 미편입 이력 2026-12", result["adds"][0]["conf_note"])
+        self.assertEqual(result["adds"][1]["confidence"], "高")
+        self.assertNotIn("krx_skipped", result["all"][1])
+
+
+class OfficialResultTests(unittest.TestCase):
+    def test_confirmed_membership_overrides_status_without_touching_the_forecast(self):
+        row = lambda code, cur, status: {"code": code, "name": code, "sector": "S", "avg_mcap": 1.0, "is_cur": cur,
+                                         "status": status, "confidence": "高", "note": "forecast note"}
+        forecast = {"all": [row("KEEP", True, "유지"), row("FP", False, "신규편입"), row("MISS", False, "미선정"), row("OUT", True, "편출")]}
+        index = {"key": "kospi200", "name": "KOSPI 200", "proxy_etf": "069500", "proxy_date": "2026-11-17",
+                 "window": {"apply": "2026-12-11"}, "data_through": "20261030", "n_current": 2, "n_universe": 4,
+                 "classification_scenarios": {"scenarios": {"A": forecast}}}
+        review = {"adds": [{"code": "MISS", "name": "MISS"}, {"code": "NEW", "name": "유니버스 밖 편입"}],
+                  "dels": [{"code": "OUT", "name": "OUT"}]}
+        result = analyze.official_result(index, review)
+        self.assertEqual({r["code"]: r["status"] for r in result["all"]},
+                         {"KEEP": "유지", "FP": "미선정", "MISS": "신규편입", "OUT": "편출", "NEW": "신규편입"})
+        self.assertEqual((result["n_selected"], result["official_result"], result["scenario_id"]), (3, True, "OFFICIAL"))
+        self.assertEqual([r["code"] for r in result["adds"]], ["MISS", "NEW"])
+        self.assertTrue(all("confidence" not in r and "note" not in r for r in result["all"]))
+        self.assertEqual(forecast["all"][1]["status"], "신규편입")
+
+
 if __name__ == "__main__":
     unittest.main()

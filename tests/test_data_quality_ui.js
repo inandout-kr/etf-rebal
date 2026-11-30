@@ -126,9 +126,6 @@ ui.context.renderDash();
 assert.equal((ui.elements.get('tab-dash').innerHTML.match(/class="card kpi"/g) || []).length, 3);
 vm.runInContext('D.semi = ' + JSON.stringify(fixture().semi), ui.context);
 assert.match(ui.elements.get('hdr-sub').textContent, /미확인.*MSCI 계산 보류/);
-assert.match(ui.elements.get('data-quality').innerHTML, /시세 기준 2026-09-30/);
-assert.match(ui.elements.get('data-quality').innerHTML, /현재 유니버스 관측 2026-10-01 08:10/);
-assert.match(ui.elements.get('data-quality').innerHTML, /당시 상장 목록을 재구성한 자료는 아닙니다/);
 ui.context.renderAdhoc();
 assert.match(ui.elements.get('tab-adhoc').innerHTML, /환율 검증 필요.*MSCI 계산 보류/);
 ui.context.renderEtf();
@@ -139,11 +136,16 @@ assert.match(ui.elements.get('etf-detail').innerHTML, /프록시 ETF 구성종�
 ui.context.renderFlows();
 assert(!ui.elements.get('tab-flows').innerHTML.includes('별도 탭'));
 assert.match(ui.elements.get('flow-stock').innerHTML, /KRX 반도체/);
-assert.match(vm.runInContext("priceInfo(A.stock_data['084180'])", ui.context), /가격 기준 2026-09-30.*심사 보류.*현재 유니버스 밖/);
+assert.match(vm.runInContext("priceInfo(A.stock_data['084180'])", ui.context), /상장 목록 밖 · 심사 보류/);
+assert.equal(vm.runInContext("priceInfo({price_as_of:A.last_daily,review_ready:true,universe_active:true})", ui.context), '');
 
-vm.runInContext("A.data_quality.fx = {status:'fallback', source:'Naver FX_USDKRW', as_of:'2026-09-30T16:00:00+09:00'}; A.msci.availability='ready';", ui.context);
+// The banner is a collapsed warning count only; normal state shows nothing.
+vm.runInContext("A.data_quality.warnings = ['검증 <경고>']; A.msci.availability='ready';", ui.context);
 ui.context.renderQuality();
-assert.match(ui.elements.get('data-quality').innerHTML, /이전 정상 환율 사용.*2026-09-30T16:00:00\+09:00.*Naver FX_USDKRW/);
+assert.match(ui.elements.get('data-quality').innerHTML, /데이터 경고 1건.*검증 &lt;경고&gt;/);
+vm.runInContext("A.data_quality.warnings = []", ui.context);
+ui.context.renderQuality();
+assert.equal(ui.elements.get('data-quality').innerHTML, '');
 
 // KRX review assumptions must survive tab changes and distinguish discretionary outputs.
 const transition = {pending: true, forecast_basis: 'GICS', sector_count: 9,
@@ -170,43 +172,29 @@ const review = {name: 'KOSDAQ 150', rules: '산업군 선정 규칙', n_universe
   largecap_candidates: [{code: '000001', name: '특례 후보', mcap15_rank: 49, mcap15: 1e12}]};
 vm.runInContext(`A.tracking_aum={}; KB.kospi200=${JSON.stringify(methodology)};
   KB.kosdaq150=${JSON.stringify(methodology)}; A.kosdaq150=${JSON.stringify(review)};`, ui.context);
-ui.context.renderQuality();
-const notice = ui.elements.get('krx-transition').innerHTML;
-assert.match(notice, /<details class="note"><summary>참고 · KRICS 산업분류 전환 예정/);
-assert.match(notice, /9개 산업군.*2026-11-02.*2026-10-26/);
-assert.match(notice, /현재 예측은 현행 GICS 산업분류와 선정 기준으로 계산합니다/);
-assert.match(notice, /계산에 반영하지 않았습니다/);
-assert.match(notice, /KOSPI 100·코스피200 IT/);
-assert.match(notice, /href="https:\/\/example.com\/notice\?a=1&amp;b=2"/);
 ui.context.renderKrx('kosdaq150', ui.elements.get('tab-kq150'));
 const krx = ui.elements.get('tab-kq150').innerHTML;
-assert.match(krx, /현행 GICS 기준/);
-assert.match(krx, /300위 초과 제외를 적용한 추정 시나리오/);
-assert.match(krx, /공식 확정 결과가 아닙니다/);
-assert.match(krx, /일반 선정 규칙: 편입 0 · 편출 0 → 재량 제외 적용: 편입 1 · 편출 1/);
-assert.match(krx, /씨앤씨&lt;검증&gt;.*309위/);
-assert.match(krx, /대체 선정:.*시어스.*231위/);
-assert.match(krx, /코스닥 보통주 전체의 심사기간 일평균시총 순위 기준/);
-assert.match(krx, /최근 15매매일 관측이 완료된 전체 심사대상 종목을 비교한 미선정 후보/);
-assert.match(krx, /미선정 후보 1종목.*자동 확정하지 않습니다.*특례 후보.*49위/);
+assert.match(krx, /정기변경 예상 <span class="badge acc">기존 GICS/);
+assert.match(krx, /300위 초과 재량 제외 적용<\/b> · 제외 .*씨앤씨&lt;검증&gt;.*309위.*→ 대체 .*시어스.*231위/);
+assert.match(krx, /미적용 시 편입 0 · 편출 0/);
+assert.match(krx, /대형주 특례 후보 1종목.*자동 편입하지 않음.*특례 후보.*49위/);
 assert.match(krx, /계산 가정·한계.*공식 유동비율 미수집/);
 assert.match(ui.elements.get('kosdaq150-tables').innerHTML, /코스닥 전체 일평균시총 309위 &gt; 300위 · 재량 제외/);
 assert.match(ui.elements.get('kosdaq150-all').innerHTML, /data-sort="7000000000000">.*기업이벤트 반영.*2026-08-25~2026-10-12 · 31매매일 집계/);
 for (const key of ['kospi200', 'kosdaq150', 'kospi100', 'kospi200_it']) {
-  assert.match(ui.context.modelBadge({key}), /현행 GICS 기준/);
+  assert.match(ui.context.modelBadge({key}), /기존 GICS 기준/);
 }
 assert.doesNotMatch(ui.context.modelBadge({key: 'fn_top10'}), /KRICS/);
 ui.context.renderDash();
-assert.match(ui.elements.get('tab-dash').innerHTML, /코스피 200.*현행 GICS 기준/);
-assert.match(ui.elements.get('tab-dash').innerHTML, /코스닥 150.*현행 GICS 기준/);
+assert.match(ui.elements.get('tab-dash').innerHTML, /코스피 200.*기존 GICS 기준/);
+assert.match(ui.elements.get('tab-dash').innerHTML, /코스닥 150.*기존 GICS 기준/);
 for (const button of ui.buttons) button.click();
-assert.equal(ui.elements.get('krx-transition').innerHTML, notice);
 assert.equal(ui.context.krxScenarioNotice({}), '');
 assert.equal(ui.context.krxReviewInfo({review_events: []}), '');
-vm.runInContext("A.kospi200.classification={status:'current'}; A.kosdaq150.classification={status:'current'};", ui.context);
-assert.equal(ui.context.krxTransitionNotice(), '');
-assert.equal(ui.context.krxBasisBadge('kospi100'), '');
-vm.runInContext("A.kosdaq150.classification.status='reference_pending_krics'", ui.context);
-assert.match(ui.context.krxTransitionNotice(), /참고 · KRICS 산업분류 전환 예정/);
-console.log('PASS: dashboard/tabs/data quality retained; KRX discretionary scenario, review period, special candidates and shared KRICS transition notice');
+// The engine's primary scenario drives the basis badge of KOSPI 200 and its child indices.
+vm.runInContext("A.kospi200.primary_scenario='A'", ui.context);
+assert.match(ui.context.krxBasisBadge('kospi200'), /KRICS-A 기준/);
+assert.match(ui.context.krxBasisBadge('kospi100'), /KRICS-A 기준/);
+assert.match(ui.context.krxBasisBadge('kosdaq150'), /기존 GICS 기준/);
+console.log('PASS: dashboard/tabs/data quality retained; KRX discretionary scenario, review period, special candidates and primary-scenario basis badge');
 module.exports = {page};
