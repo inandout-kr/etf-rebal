@@ -67,21 +67,40 @@ class FlowInputContractTests(unittest.TestCase):
 
     def test_capped_pdf_drift_never_becomes_ffr(self):
         self.holding["rows"][0]["weight"] = 18.6
+        self.analysis["fif"]["H"] = .5
         event = self.event({})
-        self.assertEqual(event["availability"], "hold")
-        self.assertIsNone(event["adds"])
-        self.assertIsNone(event["dels"])
-        self.assertIsNone(event["total_buy"])
+        self.assertEqual(event["availability"], "estimated")
+        self.assertEqual(event["weight_basis"], "proxy_inferred_ffr_estimate")
+        self.assertIn("official_ffr_missing", [r["code"] for r in event["estimate_notes"]])
+        self.assertIn("official_cap_factor_missing", [r["code"] for r in event["estimate_notes"]])
+        self.assertIn("공식 유동주식비율 미입력", event["note"])
+        h = next(r for r in event["rows"] if r["code"] == "H")
+        # The near-cap proxy weight is not inverted into a float ratio.
+        self.assertEqual((h["relative_coefficient"], h["relative_coefficient_source"]), (.5, "K200/KQ150 역산 추정"))
         for row in event["rows"]:
-            for field in ("w_target", "w_target_raw", "delta", "flow_total", "adv_mult", "relative_coefficient", "fif"):
-                self.assertIsNone(row[field])
-        self.assertIn("official_ffr_missing", [r["code"] for r in event["hold_reasons"]])
+            self.assertIsNone(row["official_ffr"])
+            self.assertIsNone(row["cap_factor"])
+            self.assertLessEqual(row["w_target_raw"], 20 + 1e-9)
+        self.assertAlmostEqual(sum(r["w_target_raw"] for r in event["rows"]), 100)
 
-    def test_ffr_without_cap_factor_still_holds(self):
-        del self.inputs["official_cap_factors"]
-        event = self.event(self.inputs)
+    def test_malformed_official_input_still_holds(self):
+        event = self.event({"official_ffr": {"status": "draft", "values": {c: 1 for c in self.codes}}})
         self.assertEqual(event["availability"], "hold")
-        self.assertIn("official_cap_factor_missing", [r["code"] for r in event["hold_reasons"]])
+        self.assertIsNone(event["total_buy"])
+        self.assertIn("official_ffr_input_invalid", [r["code"] for r in event["hold_reasons"]])
+
+    def test_ffr_without_cap_factor_redistributes_at_cap(self):
+        del self.inputs["official_cap_factors"]
+        self.stocks["H"]["mktcap"] = 1000
+        event = self.event(self.inputs)
+        self.assertEqual(event["availability"], "estimated")
+        self.assertEqual(event["weight_basis"], "official_ffr_model")
+        self.assertIn("official_cap_factor_missing", [r["code"] for r in event["estimate_notes"]])
+        h = next(r for r in event["rows"] if r["code"] == "H")
+        self.assertAlmostEqual(h["w_target_raw"], 20)
+        self.assertTrue(h["capped"])
+        self.assertEqual(h["official_ffr"], 1)
+        self.assertIsNone(h["cap_factor"])
 
     def test_cap_factor_fixed_interval_allows_price_drift_above_cap(self):
         self.stocks["H"]["mktcap"] = 1000
@@ -142,7 +161,7 @@ class FlowInputContractTests(unittest.TestCase):
         self.assertEqual(len(actual["unmatched_holdings_not_deducted"]), 3)
 
     def test_held_event_never_becomes_zero_or_a_complete_total(self):
-        held = self.event({})
+        held = self.event({"official_ffr": {"status": "draft"}})
         known = {"key": "known", "name": "known", "apply": "2026-12-11", "rows": [
             {"code": "H", "name": "H", "flow_total": 5, "status": "유지"}]}
         total = fc.aggregate_events([held, known])
