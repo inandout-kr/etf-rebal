@@ -162,6 +162,13 @@ def review_availability(window, as_of):
 REVIEW_WINDOWS = review_windows()
 
 
+# 발표된 MSCI Korea 정기변경 결과 (회차 라벨 → 요약). 발표 후 직접 갱신한다.
+MSCI_RESULTS = {
+    "Nov 2026 Index Review (SAIR)": "Standard 편입·편출 없음 · Small Cap 편입 5(케이뱅크·삼현·성호전자·대한광통신·우리기술), "
+                                    "편출 4(한화머시너리앤서비스홀딩스·오름테라퓨틱·SNT다이내믹스·STX엔진) · 언론 보도 기준",
+}
+
+
 def _ev(d, index, event, etfs, source, kind="정기", note=""):
     status = "provisional" if "예시" in note else ("official" if "ir_dates" in source else "calendar_rule")
     return {"date": d.isoformat() if isinstance(d, date) else d, "index": index, "event": event, "etfs": etfs, "source": source, "kind": kind, "note": note, "date_status": status}
@@ -236,8 +243,10 @@ def build_events(y0=None, y1=None):
     for ann, eff, q in (("2026-11-11", "2026-12-01", "Nov 2026 Index Review (SAIR)"), ("2027-02-09", "2027-03-01", "Feb 2027 Index Review (QIR)"),
                         ("2027-05-10", "2027-05-28", "May 2027 Index Review (SAIR)"), ("2027-08-12", "2027-09-01", "Aug 2027 Index Review (QIR)"),
                         ("2027-11-11", "2027-12-01", "Nov 2027 Index Review (SAIR)")):
-        ev.append(_ev(ann, "MSCI Korea", f"{q} 발표", "TIGER MSCI Korea TR·KODEX MSCI Korea TR", "MSCI ir_dates.csv (2026-08-12)"))
-        ev.append(_ev(prev_business_day(date.fromisoformat(eff)), "MSCI Korea", f"{q} 효력 (해당일 종가 리밸런싱, 익일 effective)", "TIGER MSCI Korea TR·KODEX MSCI Korea TR", "MSCI ir_dates.csv"))
+        close = prev_business_day(date.fromisoformat(eff)).isoformat()
+        review = {"review": q, "announce": ann, "rebalance_close": close, "result": MSCI_RESULTS.get(q)}
+        ev.append({**_ev(ann, "MSCI Korea", f"{q} 발표", "TIGER MSCI Korea TR·KODEX MSCI Korea TR", "MSCI ir_dates.csv (2026-08-12)"), **review})
+        ev.append({**_ev(close, "MSCI Korea", f"{q} 효력 (해당일 종가 리밸런싱, 익일 effective)", "TIGER MSCI Korea TR·KODEX MSCI Korea TR", "MSCI ir_dates.csv"), **review})
     # 월간 선물옵션 만기 (신규상장 특례편입 교체일 후보)
     for y in range(y0, y1 + 1):
         for m in range(1, 13):

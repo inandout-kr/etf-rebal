@@ -248,6 +248,28 @@ document.addEventListener('click',event=>{
   const state={label,direction:old?.label===label&&old.direction==='asc'?'desc':'asc'};
   tableSortState.set(table.dataset.sortId,state);tableObserver?.disconnect();applyTableSort(table,state);tableObserver?.observe(document.querySelector('main'),{childList:true,subtree:true});
 });
+/* MSCI 회차별 일정: 이미 발표된 회차와 다음 회차를 섞어 보이지 않게 나눠 표시 */
+function msciReviews(){
+  const by={};
+  A.events.filter(e=>e.index==='MSCI Korea'&&e.review).forEach(e=>{by[e.review]=e;});
+  return Object.values(by).sort((a,b)=>a.rebalance_close.localeCompare(b.rebalance_close)).slice(0,2);
+}
+const msciShort = review => review.replace(/^(\w+) (\d{4}) Index Review \((\w+)\)$/,'$2년 $1 ($3)').replace('Nov','11월').replace('Feb','2월').replace('May','5월').replace('Aug','8월');
+function msciNextReview(){
+  const today=A.generated.slice(0,10);
+  return msciReviews().find(r=>r.announce>today);
+}
+function msciReviewLines(){
+  const today=A.generated.slice(0,10), rows=msciReviews();
+  if(!rows.length) return `<p class="sub">발표 ${fmt.date(eventFor("MSCI Korea","발표")?.date)} · 리밸런싱 종가 ${fmt.date(eventFor("MSCI Korea","효력")?.date)}</p>`;
+  const dd = d => { const n=Math.round((new Date(d)-new Date(today))/864e5); return n===0?'오늘':n>0?'D-'+n:'완료'; };
+  return rows.map(r=>{
+    const announced=r.announce<=today;
+    return `<div style="margin:10px 0 12px"><div><b>${esc(msciShort(r.review))}</b> <span class="badge ${announced?'ghost':'acc'}">${announced?'발표 완료':'발표 예정'}</span></div>
+      <div class="sub" style="margin:2px 0">발표 ${fmt.date(r.announce)}${announced?'':' ('+dd(r.announce)+')'} · 리밸런싱 종가 ${fmt.date(r.rebalance_close)} (${dd(r.rebalance_close)})</div>
+      <div class="xs ${r.result?'':'muted'}">${r.result?esc(r.result):announced?'결과 미입력':'아래 후보표는 이 회차 기준 자체 추정입니다.'}</div></div>`;}).join('');
+}
+
 function eventFor(index,kind='적용'){
   return A.events.find(e=>e.index===index&&e.event.includes(kind));
 }
@@ -692,10 +714,10 @@ function renderAdhoc(){
   <div class="card"><h2>신규상장 특례편입 <span class="muted" style="font-weight:500;font-size:13px">최근 120일 상장</span></h2>
     <p class="sub">상장 후 첫 15완료거래일 평균시총 순위 기준 (K200 50위 · KQ150 30위 이내). K200은 평균유동시총 ≥ 50위 종목 시총 × 0.5도 필요</p>
     <div class="tbl short"><table><thead><tr><th class="l">종목</th><th>시장</th><th>상장일</th><th>매매일</th><th>시총</th><th>첫 15일 평균시총</th><th>같은 기간 순위</th><th>기준</th><th class="l">판정</th></tr></thead><tbody>${ipo.map(x=>`<tr><td class="l">${nm(x.name,x.code)}</td><td>${x.market}</td><td>${x.listing_date}</td><td>${x.first15_n_days??x.days_listed}/15</td><td ${sortAttr(x.mktcap)}>${fmt.eok(x.mktcap)}</td><td ${sortAttr(x.mcap15)}>${fmt.eok(x.avg_mcap15??x.mcap15)}</td><td>${x.rank15??x.rank??'-'}</td><td ${sortAttr(x.threshold_rank)}>${x.threshold_rank}위 (${fmt.eok(x.threshold_mcap)})</td><td class="l">${x.eligible?'<span class="badge up">요건 충족</span>':`<span class="badge ${x.status==='HOLD'?'warn':'ghost'}">${esc(x.status||'미충족')}</span><div class="muted xs">${esc((x.hold_reasons||[]).map(r=>r.message||r).join(' / ')||x.note)}</div>`}</td></tr>`).join('')||'<tr><td colspan="9" class="l muted">해당 없음</td></tr>'}</tbody></table></div></div>
-  <div class="card"><h2>MSCI Korea 후보 <span class="muted" style="font-weight:500;font-size:13px">발표 ${fmt.date(eventFor("MSCI Korea","발표")?.date)} · 리밸런싱 종가 ${fmt.date(eventFor("MSCI Korea","효력")?.date)}</span></h2>
+  <div class="card"><h2>MSCI Korea</h2>${msciReviewLines()}
     ${m.availability==='unavailable'?`<div class="callout">${esc(m.reason)} 후보·달러 환산값은 제공하지 않습니다.</div>`:''}
     <p class="sub">EM Standard 최소규모 USD ${m.em_min_full_usd_bn}bn~9.06bn(풀시총) · 유동시총은 그 50% 이상 · 현 구성 ${m.n_current}종목 (${m.proxy_date})</p>
-    <div class="grid g2"><div><h3>비구성 대형주 (풀시총 ≥ EM 하한 0.8배)</h3><div class="tbl short"><table><thead><tr><th class="l">종목</th><th>시장</th><th>풀시총</th><th>USD bn</th><th>FIF</th><th>유동 USD bn</th><th>상장일</th></tr></thead><tbody>${m.candidates.map(x=>`<tr><td class="l">${nm(x.name,x.code)}</td><td>${x.market}</td><td ${sortAttr(x.mktcap)}>${fmt.eok(x.mktcap)}</td><td ${sortAttr(x.mktcap_usd_bn)}>${x.mktcap_usd_bn.toFixed(2)}</td><td ${sortAttr(x.fif)}>${x.fif?x.fif.toFixed(2):'-'}</td><td ${sortAttr(x.float_usd_bn)}>${x.float_usd_bn?x.float_usd_bn.toFixed(2):'-'}</td><td>${x.listing_date||'-'}</td></tr>`).join('')}</tbody></table></div></div>
+    <div class="grid g2"><div><h3>비구성 대형주 (풀시총 ≥ EM 하한 0.8배)${msciNextReview()?` <span class="muted xs">${esc(msciShort(msciNextReview().review))} 후보 · 자체 추정</span>`:''}</h3><div class="tbl short"><table><thead><tr><th class="l">종목</th><th>시장</th><th>풀시총</th><th>USD bn</th><th>FIF</th><th>유동 USD bn</th><th>상장일</th></tr></thead><tbody>${m.candidates.map(x=>`<tr><td class="l">${nm(x.name,x.code)}</td><td>${x.market}</td><td ${sortAttr(x.mktcap)}>${fmt.eok(x.mktcap)}</td><td ${sortAttr(x.mktcap_usd_bn)}>${x.mktcap_usd_bn.toFixed(2)}</td><td ${sortAttr(x.fif)}>${x.fif?x.fif.toFixed(2):'-'}</td><td ${sortAttr(x.float_usd_bn)}>${x.float_usd_bn?x.float_usd_bn.toFixed(2):'-'}</td><td>${x.listing_date||'-'}</td></tr>`).join('')}</tbody></table></div></div>
     <div><h3>현 구성 중 소형 (편출 후보 참고)</h3><div class="tbl short"><table><thead><tr><th class="l">종목</th><th>ETF 비중</th><th>풀시총</th></tr></thead><tbody>${m.smallest_current.map(x=>`<tr><td class="l">${esc(x.name)}</td><td ${sortAttr(x.weight)}>${x.weight!=null?x.weight+'%':'-'}</td><td ${sortAttr(x.mktcap)}>${fmt.eok(x.mktcap)}</td></tr>`).join('')}</tbody></table></div></div></div>
     ${note('편입 제한 규정', `극단적 가격상승 종목(5D~60D 100~400%, 90D~250D 500~2500% 초과수익)은 Standard 편입 제외(GIMI 2.3.6.3). 외국인 보유한도(Foreign Room 15% 미만) 종목은 편입 제한.`)}</div>
   <div class="card"><h2>KRX 대표지수 수시변경 규칙</h2><dl class="kb">${['kospi200','kosdaq150','kospi100'].map(k=>`<dt>${esc(KB[k]?.name||k)}</dt><dd><ul>${(KB[k]?.adhoc||[]).map(t=>`<li>${esc(t)}</li>`).join('')}</ul></dd>`).join('')}</dl></div>
